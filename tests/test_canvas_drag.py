@@ -35,6 +35,33 @@ class CanvasDragTests(unittest.TestCase):
         self.assertEqual(moved["image_layer"]["y"], 34)
         self.assertEqual(moved["image_layer"]["width"], self.template["image_layer"]["width"])
 
+    def test_image_drag_clamps_unrotated_image_inside_canvas(self):
+        moved = apply_canvas_drag(
+            self.template,
+            {"layer": "image", "dx": 900, "dy": 600},
+        )
+        self.assertEqual(moved["image_layer"]["x"], 60)
+        self.assertEqual(moved["image_layer"]["y"], 43)
+
+    def test_rotated_image_drag_uses_rotated_bounds(self):
+        rotated = customize_template(
+            self.template,
+            image_layer={
+                "visible": True,
+                "x": 6,
+                "y": 24,
+                "width": 40,
+                "height": 57,
+                "rotation": 90,
+            },
+        )
+        moved = apply_canvas_drag(
+            rotated,
+            {"layer": "image", "dx": 900, "dy": 600},
+        )
+        self.assertEqual(moved["image_layer"]["x"], 51)
+        self.assertEqual(moved["image_layer"]["y"], 51)
+
     def test_shape_drag_updates_selected_shape_only(self):
         moved = apply_canvas_drag(
             self.template,
@@ -43,6 +70,14 @@ class CanvasDragTests(unittest.TestCase):
         self.assertEqual(moved["shape_layers"]["rectangle"]["x"], 18)
         self.assertEqual(moved["shape_layers"]["rectangle"]["y"], 22)
         self.assertEqual(moved["shape_layers"]["circle"], self.template["shape_layers"]["circle"])
+
+    def test_shape_drag_clamps_shape_inside_canvas(self):
+        moved = apply_canvas_drag(
+            self.template,
+            {"layer": "rectangle", "dx": 900, "dy": 600},
+        )
+        self.assertEqual(moved["shape_layers"]["rectangle"]["x"], 76)
+        self.assertEqual(moved["shape_layers"]["rectangle"]["y"], 82)
 
     def test_drag_clamps_text_layer_to_its_safe_percentage_range(self):
         edge_template = customize_template(
