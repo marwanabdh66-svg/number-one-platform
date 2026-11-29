@@ -30,6 +30,34 @@ def _percent(value: float) -> int:
     return max(0, min(100, int(round(value))))
 
 
+def _bounded_origin(x, y, width, height, rotation):
+    """Keep a moved image/shape inside the canvas, accounting for rotation.
+
+    Coordinates and dimensions are percentages of the 900 x 600 viewBox.
+    For rotations whose bounding box cannot fit, fall back to the unrotated
+    bounds rather than allowing the layer origin to escape the canvas.
+    """
+    angle = math.radians(rotation % 360)
+    cosine = abs(math.cos(angle))
+    sine = abs(math.sin(angle))
+    half_width = (cosine * width + sine * height) / 2
+    half_height = (sine * width + cosine * height) / 2
+
+    min_x = math.ceil(half_width - width / 2)
+    max_x = math.floor(100 - half_width - width / 2)
+    min_y = math.ceil(half_height - height / 2)
+    max_y = math.floor(100 - half_height - height / 2)
+
+    if min_x > max_x:
+        min_x, max_x = 0, max(0, 100 - width)
+    if min_y > max_y:
+        min_y, max_y = 0, max(0, 100 - height)
+
+    safe_x = min(max(int(round(x)), min_x), max_x)
+    safe_y = min(max(int(round(y)), min_y), max_y)
+    return safe_x, safe_y
+
+
 def apply_canvas_drag(template: dict, payload: dict) -> dict:
     """Apply a pointer drag to one editable layer and return a validated template.
 
@@ -68,11 +96,22 @@ def apply_canvas_drag(template: dict, payload: dict) -> dict:
 
     if layer == "image":
         image_layer = normalize_image_layer(template.get("image_layer"))
-        image_layer["x"] = _percent(image_layer["x"] + dx * 100 / 900)
-        image_layer["y"] = _percent(image_layer["y"] + dy * 100 / 600)
+        image_layer["x"], image_layer["y"] = _bounded_origin(
+            image_layer["x"] + dx * 100 / 900,
+            image_layer["y"] + dy * 100 / 600,
+            image_layer["width"],
+            image_layer["height"],
+            image_layer["rotation"],
+        )
         return customize_template(template, image_layer=image_layer)
 
     shape_layers = normalize_shape_layers(template.get("shape_layers"))
-    shape_layers[layer]["x"] = _percent(shape_layers[layer]["x"] + dx * 100 / 900)
-    shape_layers[layer]["y"] = _percent(shape_layers[layer]["y"] + dy * 100 / 600)
+    shape = shape_layers[layer]
+    shape["x"], shape["y"] = _bounded_origin(
+        shape["x"] + dx * 100 / 900,
+        shape["y"] + dy * 100 / 600,
+        shape["width"],
+        shape["height"],
+        shape["rotation"],
+    )
     return customize_template(template, shape_layers=shape_layers)
