@@ -54,7 +54,9 @@ def apply_canvas_resize(template: dict, payload: dict) -> dict:
         raise ValueError("A resize event object is required.")
 
     layer = payload.get("layer")
-    if layer != "image" and layer not in _RESIZABLE_SHAPES:
+    if not isinstance(layer, str) or (
+        layer != "image" and layer not in _RESIZABLE_SHAPES
+    ):
         raise ValueError("The resized layer is not a supported image or shape.")
 
     anchor = payload.get("anchor")
