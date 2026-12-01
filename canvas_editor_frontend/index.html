@@ -11,20 +11,27 @@
     touch-action: none; user-select: none; -webkit-user-select: none; }
   #canvas svg [data-layer] { cursor: grab; }
   #canvas svg [data-layer]:active { cursor: grabbing; }
+  #canvas [data-editor-handle] { cursor: nwse-resize; touch-action: none; }
+  #canvas [data-editor-handle="ne"], #canvas [data-editor-handle="sw"] { cursor: nesw-resize; }
   .hint { padding: 5px 8px 2px; color: #b9c6dc; font-size: 11px; line-height: 1.5; }
   .error { color: #ffb4a8; font-size: 12px; padding: 12px; }
 </style>
 </head>
 <body>
-<div id="canvas"><div class="hint">المس عنصرًا داخل التصميم واسحبه لتغيير موضعه.</div></div>
+<div id="canvas"><div class="hint">المس عنصرًا لتحديده، ثم اسحب الإطار لتحريكه أو مقابض الزوايا لتغيير حجمه.</div></div>
 <script>
 (() => {
   const host = document.getElementById("canvas");
+  const RESIZABLE_LAYERS = new Set(["image", "rectangle", "circle"]);
+  const HANDLE_ANCHORS = ["nw", "ne", "sw", "se"];
   let currentSvg = null;
   let activeDrag = null;
+  let activeResize = null;
   let currentTemplateId = "";
   let selectedLayerName = null;
   let selectionOverlay = null;
+  let selectionRect = null;
+  let selectionHandles = {};
 
   function streamlitMessage(type, extra = {}) {
     window.parent.postMessage({ isStreamlitMessage: true, type, ...extra }, "*");
@@ -54,15 +61,65 @@
       : String(Date.now()) + "-" + String(Math.random()).slice(2);
   }
 
+  function findLayerGroup(layerName) {
+    if (!currentSvg || !layerName) return null;
+    return Array.from(currentSvg.querySelectorAll("[data-layer]")).find(
+      item => item.getAttribute("data-layer") === layerName
+    ) || null;
+  }
+
+  function canResize(group, layerName) {
+    if (!group || !RESIZABLE_LAYERS.has(layerName)) return false;
+    const transformed = Array.from(group.querySelectorAll("[transform]"));
+    return !transformed.some(node => {
+      const value = node.getAttribute("transform") || "";
+      const match = /rotate\s*\(\s*(-?[\d.]+)/i.exec(value);
+      return match && Math.abs(Number(match[1])) > 0.01;
+    });
+  }
+
+  function createSelectionOverlay() {
+    const ns = "http://www.w3.org/2000/svg";
+    selectionOverlay = document.createElementNS(ns, "g");
+    selectionOverlay.setAttribute("data-editor-overlay", "selection");
+    selectionOverlay.setAttribute("pointer-events", "none");
+
+    selectionRect = document.createElementNS(ns, "rect");
+    selectionRect.setAttribute("fill", "none");
+    selectionRect.setAttribute("stroke", "#72B7FF");
+    selectionRect.setAttribute("stroke-width", "3");
+    selectionRect.setAttribute("stroke-dasharray", "9 6");
+    selectionRect.setAttribute("rx", "8");
+    selectionRect.setAttribute("pointer-events", "none");
+    selectionRect.setAttribute("vector-effect", "non-scaling-stroke");
+    selectionOverlay.appendChild(selectionRect);
+
+    selectionHandles = {};
+    HANDLE_ANCHORS.forEach(anchor => {
+      const handle = document.createElementNS(ns, "circle");
+      handle.setAttribute("data-editor-handle", anchor);
+      handle.setAttribute("r", "12");
+      handle.setAttribute("fill", "#FFFFFF");
+      handle.setAttribute("stroke", "#2687E8");
+      handle.setAttribute("stroke-width", "4");
+      handle.setAttribute("pointer-events", "all");
+      handle.setAttribute("vector-effect", "non-scaling-stroke");
+      handle.setAttribute("visibility", "hidden");
+      selectionOverlay.appendChild(handle);
+      selectionHandles[anchor] = handle;
+    });
+
+    selectionOverlay.setAttribute("visibility", "hidden");
+    currentSvg.appendChild(selectionOverlay);
+  }
+
   function updateSelection() {
     if (!currentSvg || !selectionOverlay || !selectedLayerName) {
       if (selectionOverlay) selectionOverlay.setAttribute("visibility", "hidden");
       return;
     }
 
-    const group = Array.from(currentSvg.querySelectorAll("[data-layer]")).find(
-      item => item.getAttribute("data-layer") === selectedLayerName
-    );
+    const group = findLayerGroup(selectedLayerName);
     if (!group || !group.firstElementChild) {
       selectionOverlay.setAttribute("visibility", "hidden");
       return;
@@ -83,15 +140,35 @@
         relative.d, relative.e, relative.f
       ].map(value => Number(value.toFixed(4)));
 
-      selectionOverlay.setAttribute("x", box.x);
-      selectionOverlay.setAttribute("y", box.y);
-      selectionOverlay.setAttribute("width", Math.max(1, box.width));
-      selectionOverlay.setAttribute("height", Math.max(1, box.height));
+      selectionRect.setAttribute("x", box.x);
+      selectionRect.setAttribute("y", box.y);
+      selectionRect.setAttribute("width", Math.max(1, box.width));
+      selectionRect.setAttribute("height", Math.max(1, box.height));
       selectionOverlay.setAttribute("transform", "matrix(" + matrixValues.join(" ") + ")");
       selectionOverlay.setAttribute("visibility", "visible");
+
+      const handlesVisible = canResize(group, selectedLayerName)
+        && box.width >= 1 && box.height >= 1;
+      const renderedWidth = currentSvg.getBoundingClientRect().width || 900;
+      const radius = Math.max(8, Math.min(28, 6 * 900 / renderedWidth));
+      HANDLE_ANCHORS.forEach(anchor => {
+        const handle = selectionHandles[anchor];
+        const x = anchor.includes("w") ? box.x : box.x + box.width;
+        const y = anchor.includes("n") ? box.y : box.y + box.height;
+        handle.setAttribute("cx", x);
+        handle.setAttribute("cy", y);
+        handle.setAttribute("r", radius);
+        handle.setAttribute("visibility", handlesVisible ? "visible" : "hidden");
+      });
     } catch (_) {
       selectionOverlay.setAttribute("visibility", "hidden");
     }
+  }
+
+  function restoreGroupTransform(group, originalTransform) {
+    if (!group) return;
+    if (originalTransform === null) group.removeAttribute("transform");
+    else group.setAttribute("transform", originalTransform);
   }
 
   function render(args) {
@@ -118,7 +195,7 @@
     imported.style.width = "100%";
     imported.style.height = "auto";
     imported.style.touchAction = "none";
-    imported.setAttribute("aria-label", "مساحة تصميم NUMBER ONE القابلة للتحريك");
+    imported.setAttribute("aria-label", "مساحة تصميم NUMBER ONE القابلة للتحرير");
     const nextTemplateId = String(args.template_id || "");
     if (nextTemplateId !== currentTemplateId) selectedLayerName = null;
     currentTemplateId = nextTemplateId;
@@ -129,23 +206,39 @@
     }
     host.replaceChildren(imported);
     currentSvg = imported;
-
-    const selection = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    selection.setAttribute("fill", "none");
-    selection.setAttribute("stroke", "#72B7FF");
-    selection.setAttribute("stroke-width", "3");
-    selection.setAttribute("stroke-dasharray", "9 6");
-    selection.setAttribute("rx", "8");
-    selection.setAttribute("pointer-events", "none");
-    selection.setAttribute("visibility", "hidden");
-    selection.setAttribute("data-editor-overlay", "selection");
-    selection.setAttribute("vector-effect", "non-scaling-stroke");
-    selectionOverlay = selection;
-    currentSvg.appendChild(selectionOverlay);
+    activeDrag = null;
+    activeResize = null;
+    createSelectionOverlay();
     updateSelection();
 
     currentSvg.addEventListener("pointerdown", event => {
       if (event.pointerType === "mouse" && event.button !== 0) return;
+      const point = svgPoint(event);
+      if (!point) return;
+
+      const handle = event.target.closest && event.target.closest("[data-editor-handle]");
+      if (handle) {
+        const group = findLayerGroup(selectedLayerName);
+        if (!canResize(group, selectedLayerName)) return;
+        const box = group.getBBox();
+        if (box.width < 1 || box.height < 1) return;
+        event.preventDefault();
+        event.stopPropagation();
+        activeResize = {
+          group,
+          layer: selectedLayerName,
+          anchor: handle.getAttribute("data-editor-handle"),
+          start: point,
+          box: { x: box.x, y: box.y, width: box.width, height: box.height },
+          dx: 0,
+          dy: 0,
+          moved: false,
+          originalTransform: group.getAttribute("transform")
+        };
+        try { currentSvg.setPointerCapture(event.pointerId); } catch (_) {}
+        return;
+      }
+
       const group = event.target.closest && event.target.closest("[data-layer]");
       if (!group || !currentSvg.contains(group) || !group.firstElementChild) {
         if (selectedLayerName) {
@@ -161,8 +254,6 @@
         return;
       }
 
-      const point = svgPoint(event);
-      if (!point) return;
       event.preventDefault();
       selectedLayerName = group.getAttribute("data-layer");
       updateSelection();
@@ -178,6 +269,37 @@
     });
 
     currentSvg.addEventListener("pointermove", event => {
+      if (activeResize) {
+        const point = svgPoint(event);
+        if (!point) return;
+        const resize = activeResize;
+        resize.dx = point.x - resize.start.x;
+        resize.dy = point.y - resize.start.y;
+        resize.moved = Math.hypot(resize.dx, resize.dy) >= 2;
+
+        const box = resize.box;
+        const growsEast = resize.anchor[1] === "e";
+        const growsSouth = resize.anchor[0] === "s";
+        let scaleX = 1 + (growsEast ? resize.dx : -resize.dx) / box.width;
+        let scaleY = 1 + (growsSouth ? resize.dy : -resize.dy) / box.height;
+        scaleX = Math.max(0.08, scaleX);
+        scaleY = Math.max(0.08, scaleY);
+        if (resize.layer === "image") {
+          const uniformScale = Math.abs(scaleX - 1) >= Math.abs(scaleY - 1)
+            ? scaleX : scaleY;
+          scaleX = uniformScale;
+          scaleY = uniformScale;
+        }
+
+        const pivotX = growsEast ? box.x : box.x + box.width;
+        const pivotY = growsSouth ? box.y : box.y + box.height;
+        const transform = "translate(" + pivotX + " " + pivotY + ") scale("
+          + scaleX + " " + scaleY + ") translate(" + (-pivotX) + " " + (-pivotY) + ")";
+        resize.group.setAttribute("transform", transform);
+        updateSelection();
+        return;
+      }
+
       if (!activeDrag) return;
       const point = svgPoint(event);
       if (!point) return;
@@ -192,6 +314,27 @@
     });
 
     currentSvg.addEventListener("pointerup", event => {
+      if (activeResize) {
+        const resize = activeResize;
+        activeResize = null;
+        restoreGroupTransform(resize.group, resize.originalTransform);
+        if (resize.moved) {
+          setComponentValue({
+            action: "resize",
+            token: createToken(),
+            template_id: currentTemplateId,
+            layer: resize.layer,
+            anchor: resize.anchor,
+            dx: Number(resize.dx.toFixed(2)),
+            dy: Number(resize.dy.toFixed(2)),
+            preserve_aspect_ratio: resize.layer === "image"
+          });
+        }
+        updateSelection();
+        try { currentSvg.releasePointerCapture(event.pointerId); } catch (_) {}
+        return;
+      }
+
       if (!activeDrag) return;
       const drag = activeDrag;
       activeDrag = null;
@@ -219,9 +362,14 @@
     });
 
     currentSvg.addEventListener("pointercancel", () => {
-      if (!activeDrag) return;
-      activeDrag.group.removeAttribute("transform");
-      activeDrag = null;
+      if (activeResize) {
+        restoreGroupTransform(activeResize.group, activeResize.originalTransform);
+        activeResize = null;
+      }
+      if (activeDrag) {
+        activeDrag.group.removeAttribute("transform");
+        activeDrag = null;
+      }
       updateSelection();
     });
 
