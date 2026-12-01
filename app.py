@@ -14,6 +14,7 @@ from media_library import MediaLibraryError, search_commons_media
 from png_export import build_png_export_html
 from canvas_editor import render_canvas_editor
 from canvas_drag import apply_canvas_drag
+from canvas_resize import apply_canvas_resize
 
 # =====================================
 # NUMBER ONE - AI AD STUDIO
@@ -1029,6 +1030,37 @@ elif page == "🤖 صانع الإعلان":
                                 template_editor_state_key(active_template, f"shape_{shape_name}_{axis}")
                             ] = int(settings[axis])
 
+
+    pending_canvas_resize = st.session_state.pop("_pending_canvas_resize", None)
+    if isinstance(active_template, dict) and isinstance(pending_canvas_resize, dict):
+        resize_token = str(pending_canvas_resize.get("token") or "")
+        if resize_token and resize_token != st.session_state.get("_last_canvas_resize_token"):
+            st.session_state["_last_canvas_resize_token"] = resize_token
+            if str(pending_canvas_resize.get("template_id") or "") == str(active_template.get("id") or ""):
+                try:
+                    active_template = apply_canvas_resize(active_template, pending_canvas_resize)
+                except ValueError as exc:
+                    st.warning(f"تعذر تغيير حجم العنصر: {exc}")
+                else:
+                    st.session_state["selected_template"] = active_template
+                    resized_layer = pending_canvas_resize.get("layer")
+                    if resized_layer == "image":
+                        resized_settings = normalize_image_layer(active_template.get("image_layer"))
+                        for field in ("x", "y", "width", "height"):
+                            st.session_state[
+                                template_editor_state_key(active_template, f"image_{field}")
+                            ] = int(resized_settings[field])
+                    elif resized_layer in DEFAULT_SHAPE_LAYERS:
+                        resized_settings = normalize_shape_layers(
+                            active_template.get("shape_layers")
+                        )[resized_layer]
+                        for field in ("x", "y", "width", "height"):
+                            st.session_state[
+                                template_editor_state_key(
+                                    active_template, f"shape_{resized_layer}_{field}"
+                                )
+                            ] = int(resized_settings[field])
+
     if active_template:
         st.markdown("### ✏️ محرر معاينة القالب")
         st.caption(
@@ -1485,17 +1517,29 @@ elif page == "🤖 صانع الإعلان":
                     | set(DEFAULT_SHAPE_LAYERS)
                     | {"image"}
                 )
+                valid_resize_layers = {"image", "rectangle", "circle"}
+                valid_resize_anchors = {"nw", "ne", "sw", "se"}
                 if event_token and event_action == "select":
                     if event_token != st.session_state.get("_last_canvas_selection_token"):
                         st.session_state["_last_canvas_selection_token"] = event_token
                         if event_layer is None or event_layer in valid_canvas_layers:
                             st.session_state[selected_layer_state_key] = event_layer
                             st.rerun()
-                elif event_token and event_token != st.session_state.get("_last_canvas_drag_token"):
-                    if event_layer in valid_canvas_layers:
-                        st.session_state[selected_layer_state_key] = event_layer
-                    st.session_state["_pending_canvas_drag"] = dict(drag_event)
-                    st.rerun()
+                elif event_token and event_action == "resize":
+                    if event_token != st.session_state.get("_last_canvas_resize_token"):
+                        if (
+                            event_layer in valid_resize_layers
+                            and drag_event.get("anchor") in valid_resize_anchors
+                        ):
+                            st.session_state[selected_layer_state_key] = event_layer
+                            st.session_state["_pending_canvas_resize"] = dict(drag_event)
+                            st.rerun()
+                elif event_token and event_action == "drag":
+                    if event_token != st.session_state.get("_last_canvas_drag_token"):
+                        if event_layer in valid_canvas_layers:
+                            st.session_state[selected_layer_state_key] = event_layer
+                        st.session_state["_pending_canvas_drag"] = dict(drag_event)
+                        st.rerun()
             canvas_layer_labels = {
                 "image": "الصورة",
                 "rectangle": "المستطيل",
@@ -1511,6 +1555,7 @@ elif page == "🤖 صانع الإعلان":
                 st.caption(
                     f"العنصر المحدد بإطار أزرق: "
                     f"{canvas_layer_labels.get(selected_canvas_layer, selected_canvas_layer)}. "
+                    "اسحب العنصر لتحريكه، واستخدم مقابض الزوايا الزرقاء لتغيير حجم الصور والأشكال غير المدورة. "
                     "اضغط خارج العناصر أو زر Escape لإلغاء التحديد."
                 )
             else:
