@@ -47,6 +47,9 @@ class CanvasEditorTests(unittest.TestCase):
         self.assertIn('action: "select"', frontend)
         self.assertIn('event.key !== "Escape"', frontend)
         self.assertIn('data-editor-overlay', frontend)
+        self.assertIn('data-editor-handle', frontend)
+        self.assertIn('action: "resize"', frontend)
+        self.assertIn('preserve_aspect_ratio: resize.layer === "image"', frontend)
 
 
 if __name__ == "__main__":
