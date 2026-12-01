@@ -24,7 +24,7 @@ def render_canvas_editor(
     key: str | None = None,
     selected_layer: str | None = None,
 ):
-    """Render an interactive SVG canvas and return the last validated drag event."""
+    """Render an interactive SVG canvas and return a selection, drag, or resize event."""
     if not isinstance(svg, str) or not svg.lstrip().startswith("<svg"):
         raise ValueError("The canvas editor requires a generated SVG document.")
     if selected_layer is not None and selected_layer not in _EDITABLE_LAYERS:
