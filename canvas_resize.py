@@ -41,6 +41,61 @@ def _resize_axis(origin, size, delta_percent, direction, bounds):
     return new_origin, new_size
 
 
+
+def _resize_image_preserving_aspect(settings, delta_x, delta_y, anchor, bounds):
+    """Resize a raster image uniformly while keeping the opposite corner fixed."""
+    x, y = settings["x"], settings["y"]
+    width, height = settings["width"], settings["height"]
+    grow_width = anchor[1] == "e"
+    grow_height = anchor[0] == "s"
+
+    proposed_width = width + (delta_x if grow_width else -delta_x)
+    proposed_height = height + (delta_y if grow_height else -delta_y)
+    scale_x = proposed_width / width
+    scale_y = proposed_height / height
+    scale = (
+        scale_x
+        if abs(scale_x - 1) >= abs(scale_y - 1)
+        else scale_y
+    )
+
+    min_width, max_width = bounds["width"]
+    min_height, max_height = bounds["height"]
+    available_width = 100 - x if grow_width else x + width
+    available_height = 100 - y if grow_height else y + height
+    minimum_scale = max(min_width / width, min_height / height)
+    maximum_scale = min(
+        max_width / width,
+        max_height / height,
+        available_width / width,
+        available_height / height,
+    )
+    if maximum_scale < minimum_scale:
+        raise ValueError("The image cannot be resized within the canvas bounds.")
+
+    scale = min(max(scale, minimum_scale), maximum_scale)
+    new_width = int(round(width * scale))
+    new_height = int(round(height * scale))
+    new_width = _clamp(
+        new_width, min_width, min(max_width, available_width)
+    )
+    new_height = _clamp(
+        new_height, min_height, min(max_height, available_height)
+    )
+
+    new_x = x if grow_width else x + width - new_width
+    new_y = y if grow_height else y + height - new_height
+    new_x = _clamp(new_x, 0, 100 - new_width)
+    new_y = _clamp(new_y, 0, 100 - new_height)
+    settings.update({
+        "x": new_x,
+        "y": new_y,
+        "width": new_width,
+        "height": new_height,
+    })
+    return settings
+
+
 def apply_canvas_resize(template: dict, payload: dict) -> dict:
     """Apply a validated corner resize to an image or geometric layer.
 
@@ -67,15 +122,34 @@ def apply_canvas_resize(template: dict, payload: dict) -> dict:
     dy = _finite_delta(payload.get("dy"), "y")
     delta_x = dx * 100 / 900
     delta_y = dy * 100 / 600
+    preserve_aspect_ratio = payload.get("preserve_aspect_ratio", False)
+    if not isinstance(preserve_aspect_ratio, bool):
+        raise ValueError("Image aspect-ratio preference must be boolean.")
+    if preserve_aspect_ratio and layer != "image":
+        raise ValueError("Aspect-ratio preservation is available for images only.")
 
     if layer == "image":
         settings = normalize_image_layer(template.get("image_layer"))
         bounds = _IMAGE_LAYER_BOUNDS
-    else:
-        all_shapes = normalize_shape_layers(template.get("shape_layers"))
-        settings = all_shapes[layer]
-        bounds = _SHAPE_LAYER_BOUNDS[layer]
+        if preserve_aspect_ratio:
+            settings = _resize_image_preserving_aspect(
+                settings, delta_x, delta_y, anchor, bounds
+            )
+        else:
+            x, width = _resize_axis(
+                settings["x"], settings["width"], delta_x, anchor[1],
+                bounds["width"],
+            )
+            y, height = _resize_axis(
+                settings["y"], settings["height"], delta_y, anchor[0],
+                bounds["height"],
+            )
+            settings.update({"x": x, "y": y, "width": width, "height": height})
+        return customize_template(template, image_layer=settings)
 
+    all_shapes = normalize_shape_layers(template.get("shape_layers"))
+    settings = all_shapes[layer]
+    bounds = _SHAPE_LAYER_BOUNDS[layer]
     x, width = _resize_axis(
         settings["x"], settings["width"], delta_x, anchor[1],
         bounds["width"],
@@ -85,9 +159,5 @@ def apply_canvas_resize(template: dict, payload: dict) -> dict:
         bounds["height"],
     )
     settings.update({"x": x, "y": y, "width": width, "height": height})
-
-    if layer == "image":
-        return customize_template(template, image_layer=settings)
-
     all_shapes[layer] = settings
     return customize_template(template, shape_layers=all_shapes)
