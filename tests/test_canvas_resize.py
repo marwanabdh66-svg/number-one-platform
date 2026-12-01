@@ -118,5 +118,76 @@ class CanvasResizeTests(unittest.TestCase):
             apply_canvas_resize(self.template, None)
 
 
+    def test_image_resize_can_preserve_aspect_ratio(self):
+        resized = apply_canvas_resize(
+            self.template,
+            {
+                "layer": "image",
+                "anchor": "se",
+                "dx": 90,
+                "dy": 60,
+                "preserve_aspect_ratio": True,
+            },
+        )
+        image = resized["image_layer"]
+        self.assertEqual((image["x"], image["y"]), (6, 24))
+        self.assertEqual((image["width"], image["height"]), (50, 71))
+        self.assertAlmostEqual(
+            image["width"] / image["height"],
+            40 / 57,
+            delta=0.02,
+        )
+
+    def test_aspect_preserving_northwest_resize_keeps_opposite_corner(self):
+        resized = apply_canvas_resize(
+            self.template,
+            {
+                "layer": "image",
+                "anchor": "nw",
+                "dx": -45,
+                "dy": -30,
+                "preserve_aspect_ratio": True,
+            },
+        )
+        image = resized["image_layer"]
+        self.assertEqual((image["x"], image["y"]), (1, 17))
+        self.assertEqual((image["width"], image["height"]), (45, 64))
+        self.assertEqual(image["x"] + image["width"], 46)
+        self.assertEqual(image["y"] + image["height"], 81)
+
+    def test_aspect_preserving_image_resize_respects_canvas_and_schema_bounds(self):
+        resized = apply_canvas_resize(
+            self.template,
+            {
+                "layer": "image",
+                "anchor": "se",
+                "dx": 900,
+                "dy": 600,
+                "preserve_aspect_ratio": True,
+            },
+        )
+        image = resized["image_layer"]
+        self.assertLessEqual(image["width"], 80)
+        self.assertLessEqual(image["height"], 80)
+        self.assertLessEqual(image["x"] + image["width"], 100)
+        self.assertLessEqual(image["y"] + image["height"], 100)
+
+    def test_aspect_ratio_flag_must_be_boolean_and_is_image_only(self):
+        invalid = (
+            {
+                "layer": "image", "anchor": "se", "dx": 1, "dy": 1,
+                "preserve_aspect_ratio": "yes",
+            },
+            {
+                "layer": "rectangle", "anchor": "se", "dx": 1, "dy": 1,
+                "preserve_aspect_ratio": True,
+            },
+        )
+        for payload in invalid:
+            with self.subTest(payload=payload):
+                with self.assertRaises(ValueError):
+                    apply_canvas_resize(self.template, payload)
+
+
 if __name__ == "__main__":
     unittest.main()
