@@ -75,7 +75,7 @@ class TemplateCatalogPhotoPreviewTests(unittest.TestCase):
             template_page_state_key([None], 9)
 
     def test_curated_photo_sources_have_license_and_attribution_metadata(self):
-        self.assertEqual(len(PHOTO_PREVIEW_ASSETS), 9)
+        self.assertEqual(len(PHOTO_PREVIEW_ASSETS), 10)
         for asset in PHOTO_PREVIEW_ASSETS.values():
             self.assertTrue(asset["preview_url"].startswith("https://"))
             self.assertTrue(asset["page_url"].startswith("https://commons.wikimedia.org/wiki/File:"))
@@ -111,13 +111,33 @@ class TemplateCatalogPhotoPreviewTests(unittest.TestCase):
             )
         )
 
-    def test_nine_topic_families_receive_photographic_previews(self):
+    def test_perfume_collection_uses_verified_cc0_photo_preview(self):
+        asset = PHOTO_PREVIEW_ASSETS[("العطور والتجميل", "مجموعة فاخرة")]
+        self.assertEqual(asset["artist"], "Nexine7657")
+        self.assertEqual(asset["license_name"], "CC0 1.0")
+        self.assertFalse(asset["attribution_required"])
+        self.assertIn("Elegant_Perfume_Bottle_with_Lily_of_the_Valley_Flowers.jpg", asset["preview_url"])
+
+        variants = [
+            item for item in TEMPLATE_CATALOG
+            if item["category"] == "العطور والتجميل"
+            and item["topic"] == "مجموعة فاخرة"
+        ]
+        self.assertEqual(len(variants), 5)
+        self.assertTrue(
+            all(
+                get_template_photo_preview(item)["title"] == asset["title"]
+                for item in variants
+            )
+        )
+
+    def test_ten_topic_families_receive_photographic_previews(self):
         mapped_count = sum(
             get_template_photo_preview(item) is not None
             for item in TEMPLATE_CATALOG
         )
-        # Nine selected topics x five format variants each.
-        self.assertEqual(mapped_count, 45)
+        # Ten selected topics x five format variants each.
+        self.assertEqual(mapped_count, 50)
 
     def test_unmapped_template_uses_svg_fallback(self):
         unmapped = next(
