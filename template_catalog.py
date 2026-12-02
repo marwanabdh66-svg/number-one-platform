@@ -275,6 +275,16 @@ PHOTO_PREVIEW_ASSETS = {
         "license_notice": "نسب المؤلف ورابط الترخيص؛ وأي تعديل للصورة يخضع لشرط المشاركة بالمثل.",
         "attribution_required": True,
     },
+    ("العطور والتجميل", "مجموعة فاخرة"): {
+        "title": "Elegant Perfume Bottle with Lily of the Valley Flowers.jpg — زجاجة عطر مع زهور الوادي",
+        "preview_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Elegant_Perfume_Bottle_with_Lily_of_the_Valley_Flowers.jpg/960px-Elegant_Perfume_Bottle_with_Lily_of_the_Valley_Flowers.jpg",
+        "page_url": "https://commons.wikimedia.org/wiki/File:Elegant_Perfume_Bottle_with_Lily_of_the_Valley_Flowers.jpg",
+        "artist": "Nexine7657",
+        "license_name": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "license_notice": "المؤلف خصص الصورة للملكية العامة بموجب CC0 1.0؛ يُستحسن الاحتفاظ ببيانات المصدر.",
+        "attribution_required": False,
+    },
     ("العقارات والإنشاءات", "فيلا فاخرة"): {
         "title": "Yemeni House (10053201645).jpg — صورة بيت يمني",
         "preview_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/Yemeni_House_%2810053201645%29.jpg/960px-Yemeni_House_%2810053201645%29.jpg",
