@@ -709,10 +709,6 @@ class TemplateCatalogPhotoPreviewTests(unittest.TestCase):
                 self.assertIn(f'<g data-layer="{layer_name}">', svg)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_curated_photo_metadata_validator_accepts_current_assets(self):
         from template_catalog import validate_photo_asset_metadata
         self.assertEqual(validate_photo_asset_metadata(), [])
@@ -733,3 +729,7 @@ if __name__ == "__main__":
         }
         errors = validate_photo_asset_metadata(bad)
         self.assertTrue(any("must require attribution" in error for error in errors))
+
+
+if __name__ == "__main__":
+    unittest.main()
