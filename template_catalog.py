@@ -349,6 +349,39 @@ PHOTO_PREVIEW_ASSETS = {
 }
 
 
+
+def validate_photo_asset_metadata(assets=None) -> list[str]:
+    """Return actionable metadata errors for curated photo assets."""
+    source = PHOTO_PREVIEW_ASSETS if assets is None else assets
+    errors = []
+    required = ("title", "preview_url", "page_url", "artist",
+                "license_name", "license_url", "license_notice",
+                "attribution_required")
+    for key, asset in source.items():
+        label = repr(key)
+        if not isinstance(asset, dict):
+            errors.append(f"{label}: asset must be a dictionary")
+            continue
+        for field in required:
+            if field not in asset or asset[field] in (None, ""):
+                errors.append(f"{label}: missing {field}")
+        for field in ("preview_url", "page_url", "license_url"):
+            value = str(asset.get(field, ""))
+            parsed = urlsplit(value)
+            if parsed.scheme != "https" or not parsed.hostname:
+                errors.append(f"{label}: {field} must be an HTTPS URL")
+        license_name = str(asset.get("license_name", "")).upper()
+        attribution = asset.get("attribution_required")
+        if not isinstance(attribution, bool):
+            errors.append(f"{label}: attribution_required must be boolean")
+        elif license_name.startswith("CC BY") and not attribution:
+            errors.append(f"{label}: CC BY assets must require attribution")
+        elif license_name.startswith("CC0") and attribution:
+            errors.append(f"{label}: CC0 assets must not require attribution")
+        elif not (license_name.startswith("CC BY") or license_name.startswith("CC0")):
+            errors.append(f"{label}: unsupported or unreviewed license")
+    return errors
+
 def get_template_photo_preview(template: dict) -> dict | None:
     """Return a licensed photo preview for selected topic variants, if curated."""
     if not isinstance(template, dict):
