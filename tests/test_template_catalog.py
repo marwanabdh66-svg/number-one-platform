@@ -711,3 +711,25 @@ class TemplateCatalogPhotoPreviewTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_curated_photo_metadata_validator_accepts_current_assets(self):
+        from template_catalog import validate_photo_asset_metadata
+        self.assertEqual(validate_photo_asset_metadata(), [])
+
+    def test_curated_photo_metadata_validator_reports_missing_attribution(self):
+        from template_catalog import validate_photo_asset_metadata
+        bad = {
+            ("test", "asset"): {
+                "title": "Test",
+                "preview_url": "https://upload.wikimedia.org/test.jpg",
+                "page_url": "https://commons.wikimedia.org/wiki/File:Test.jpg",
+                "artist": "Test artist",
+                "license_name": "CC BY 4.0",
+                "license_url": "https://creativecommons.org/licenses/by/4.0/",
+                "license_notice": "Credit required",
+                "attribution_required": False,
+            }
+        }
+        errors = validate_photo_asset_metadata(bad)
+        self.assertTrue(any("must require attribution" in error for error in errors))
