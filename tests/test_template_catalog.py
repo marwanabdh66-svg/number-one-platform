@@ -17,6 +17,7 @@ from template_catalog import (
     render_preview_svg,
     render_preview_data_uri,
     template_page_state_key,
+    validate_photo_asset_metadata,
 )
 
 
@@ -87,6 +88,27 @@ class TemplateCatalogPhotoPreviewTests(unittest.TestCase):
             else:
                 self.assertFalse(asset["attribution_required"])
                 self.assertIn("CC0", asset["license_name"])
+
+    def test_all_curated_photo_asset_metadata_passes_validator(self):
+        self.assertEqual(validate_photo_asset_metadata(), [])
+
+    def test_photo_asset_validator_rejects_missing_author_and_http_urls(self):
+        invalid = {
+            ("اختبار", "صورة"): {
+                "title": "صورة اختبار",
+                "preview_url": "http://example.com/image.jpg",
+                "page_url": "https://commons.wikimedia.org/wiki/File:Example.jpg",
+                "artist": "",
+                "license_name": "CC BY 4.0",
+                "license_url": "https://creativecommons.org/licenses/by/4.0/",
+                "license_notice": "يجب ذكر المؤلف.",
+                "attribution_required": False,
+            }
+        }
+        errors = validate_photo_asset_metadata(invalid)
+        self.assertTrue(any("artist" in error for error in errors))
+        self.assertTrue(any("preview_url must be an HTTPS URL" in error for error in errors))
+        self.assertTrue(any("CC BY assets must require attribution" in error for error in errors))
 
     def test_burger_topic_uses_verified_cc0_photo_preview(self):
         asset = PHOTO_PREVIEW_ASSETS[("المطاعم والمقاهي", "برغر فاخر")]
