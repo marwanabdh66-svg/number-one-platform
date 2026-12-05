@@ -181,6 +181,7 @@ class TemplateCatalogPhotoPreviewTests(unittest.TestCase):
     def test_photo_fetch_accepts_small_image_response(self):
         response = MagicMock()
         response.__enter__.return_value = response
+        response.geturl.return_value = "https://upload.wikimedia.org/example/photo.jpg"
         response.headers.get_content_type.return_value = "image/jpeg"
         response.read.return_value = b"small-image-bytes"
 
@@ -195,6 +196,7 @@ class TemplateCatalogPhotoPreviewTests(unittest.TestCase):
     def test_photo_fetch_rejects_redirect_to_untrusted_host(self):
         response = MagicMock()
         response.__enter__.return_value = response
+        response.geturl.return_value = "https://upload.wikimedia.org/example/photo.jpg"
         response.geturl.return_value = "https://example.com/redirected.jpg"
         response.headers.get_content_type.return_value = "image/jpeg"
 
@@ -210,6 +212,7 @@ class TemplateCatalogPhotoPreviewTests(unittest.TestCase):
     def test_photo_fetch_accepts_redirect_within_wikimedia_hosts(self):
         response = MagicMock()
         response.__enter__.return_value = response
+        response.geturl.return_value = "https://upload.wikimedia.org/example/photo.jpg"
         response.geturl.return_value = "https://thumb.wikimedia.org/photo.jpg"
         response.headers.get_content_type.return_value = "image/jpeg"
         response.read.return_value = b"trusted-image"
@@ -225,6 +228,7 @@ class TemplateCatalogPhotoPreviewTests(unittest.TestCase):
     def test_photo_fetch_rejects_non_image_and_oversized_responses(self):
         response = MagicMock()
         response.__enter__.return_value = response
+        response.geturl.return_value = "https://upload.wikimedia.org/example/photo.jpg"
         response.headers.get_content_type.return_value = "text/html"
         response.read.return_value = b"<html>error</html>"
 
