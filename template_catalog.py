@@ -49,6 +49,17 @@ def fetch_photo_preview_bytes(
             },
         )
         with urlopen(request, timeout=safe_timeout) as response:
+            # Validate the final URL too: urllib follows redirects by default.
+            # A trusted Wikimedia URL must not redirect the app to another host.
+            final_url = urlsplit(str(response.geturl() or "").strip())
+            if (
+                final_url.scheme != "https"
+                or final_url.hostname not in _PREVIEW_ALLOWED_HOSTS
+                or final_url.port not in (None, 443)
+                or final_url.username is not None
+                or final_url.password is not None
+            ):
+                return None
             content_type = response.headers.get_content_type().casefold()
             if not content_type.startswith("image/"):
                 return None
