@@ -192,6 +192,36 @@ class TemplateCatalogPhotoPreviewTests(unittest.TestCase):
         self.assertEqual(payload, b"small-image-bytes")
         mocked_open.assert_called_once()
 
+    def test_photo_fetch_rejects_redirect_to_untrusted_host(self):
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.geturl.return_value = "https://example.com/redirected.jpg"
+        response.headers.get_content_type.return_value = "image/jpeg"
+
+        with patch("template_catalog.urlopen", return_value=response):
+            self.assertIsNone(
+                fetch_photo_preview_bytes(
+                    "https://upload.wikimedia.org/example/photo.jpg"
+                )
+            )
+
+        response.read.assert_not_called()
+
+    def test_photo_fetch_accepts_redirect_within_wikimedia_hosts(self):
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.geturl.return_value = "https://thumb.wikimedia.org/photo.jpg"
+        response.headers.get_content_type.return_value = "image/jpeg"
+        response.read.return_value = b"trusted-image"
+
+        with patch("template_catalog.urlopen", return_value=response):
+            self.assertEqual(
+                fetch_photo_preview_bytes(
+                    "https://upload.wikimedia.org/example/photo.jpg"
+                ),
+                b"trusted-image",
+            )
+
     def test_photo_fetch_rejects_non_image_and_oversized_responses(self):
         response = MagicMock()
         response.__enter__.return_value = response
