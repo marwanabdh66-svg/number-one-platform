@@ -37,6 +37,8 @@ def fetch_photo_preview_bytes(
             parsed.scheme != "https"
             or parsed.hostname not in _PREVIEW_ALLOWED_HOSTS
             or parsed.port not in (None, 443)
+            or parsed.username is not None
+            or parsed.password is not None
         ):
             return None
         safe_timeout = max(1, min(int(timeout), 20))
