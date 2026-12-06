@@ -193,6 +193,15 @@ class TemplateCatalogPhotoPreviewTests(unittest.TestCase):
         self.assertEqual(payload, b"small-image-bytes")
         mocked_open.assert_called_once()
 
+    def test_photo_fetch_rejects_credentials_in_original_url(self):
+        with patch("template_catalog.urlopen") as mocked_open:
+            self.assertIsNone(
+                fetch_photo_preview_bytes(
+                    "https://user:secret@upload.wikimedia.org/example/photo.jpg"
+                )
+            )
+            mocked_open.assert_not_called()
+
     def test_photo_fetch_rejects_redirect_to_untrusted_host(self):
         response = MagicMock()
         response.__enter__.return_value = response
