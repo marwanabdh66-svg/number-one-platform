@@ -254,9 +254,9 @@ def template_page_state_key(templates, page_size: int) -> str:
 
 
 # Small curated set of real, externally hosted Wikimedia Commons photographs.
-# Eight topic families use these photos (5 format variants each); other
-# templates continue to use locally generated SVG previews.
-# The file page is the authoritative source for attribution/license details.
+# Ten topic families currently use these photos (5 format variants each);
+# remaining templates use locally generated SVG previews.
+# The file page is authoritative for attribution and license details.
 PHOTO_PREVIEW_ASSETS = {
     ("المطاعم والمقاهي", "قهوة مختصة"): {
         "title": "Coffee Cup.jpg — صورة فنجان قهوة",
@@ -364,12 +364,17 @@ PHOTO_PREVIEW_ASSETS = {
 
 
 def validate_photo_asset_metadata(assets=None) -> list[str]:
-    """Return actionable metadata errors for curated photo assets."""
+    """Return actionable metadata and host-policy errors for curated photos."""
     source = PHOTO_PREVIEW_ASSETS if assets is None else assets
     errors = []
     required = ("title", "preview_url", "page_url", "artist",
                 "license_name", "license_url", "license_notice",
                 "attribution_required")
+    allowed_hosts = {
+        "preview_url": _PREVIEW_ALLOWED_HOSTS,
+        "page_url": frozenset({"commons.wikimedia.org"}),
+        "license_url": frozenset({"creativecommons.org"}),
+    }
     for key, asset in source.items():
         label = repr(key)
         if not isinstance(asset, dict):
@@ -378,12 +383,22 @@ def validate_photo_asset_metadata(assets=None) -> list[str]:
         for field in required:
             if field not in asset or asset[field] in (None, ""):
                 errors.append(f"{label}: missing {field}")
-        for field in ("preview_url", "page_url", "license_url"):
-            value = str(asset.get(field, ""))
-            parsed = urlsplit(value)
-            if parsed.scheme != "https" or not parsed.hostname:
-                errors.append(f"{label}: {field} must be an HTTPS URL")
-        license_name = str(asset.get("license_name", "")).upper()
+        for field, hosts in allowed_hosts.items():
+            try:
+                parsed = urlsplit(str(asset.get(field, "")).strip())
+                if (
+                    parsed.scheme.casefold() != "https"
+                    or parsed.hostname is None
+                    or parsed.hostname.casefold() not in hosts
+                    or parsed.port not in (None, 443)
+                    or parsed.username is not None
+                    or parsed.password is not None
+                    or not parsed.path
+                ):
+                    errors.append(f"{label}: {field} must use an approved HTTPS host")
+            except (TypeError, ValueError):
+                errors.append(f"{label}: {field} must use an approved HTTPS host")
+        license_name = str(asset.get("license_name", "")).strip().upper()
         attribution = asset.get("attribution_required")
         if not isinstance(attribution, bool):
             errors.append(f"{label}: attribution_required must be boolean")
