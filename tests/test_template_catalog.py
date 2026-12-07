@@ -795,6 +795,46 @@ class TemplateCatalogPhotoPreviewTests(unittest.TestCase):
         errors = validate_photo_asset_metadata(bad)
         self.assertTrue(any("must require attribution" in error for error in errors))
 
+    def test_photo_asset_validator_rejects_unapproved_hosts_and_credentials(self):
+        from template_catalog import validate_photo_asset_metadata
+        base = {
+            "title": "صورة اختبار",
+            "preview_url": "https://upload.wikimedia.org/test.jpg",
+            "page_url": "https://commons.wikimedia.org/wiki/File:Test.jpg",
+            "artist": "Test artist",
+            "license_name": "CC0 1.0",
+            "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+            "license_notice": "Public domain",
+            "attribution_required": False,
+        }
+        for field, value in (
+            ("preview_url", "https://user:pass@upload.wikimedia.org/test.jpg"),
+            ("preview_url", "https://example.com/test.jpg"),
+            ("page_url", "https://example.com/wiki/File:Test.jpg"),
+            ("license_url", "https://example.com/license"),
+            ("preview_url", "https://upload.wikimedia.org:8443/test.jpg"),
+        ):
+            with self.subTest(field=field, value=value):
+                candidate = dict(base)
+                candidate[field] = value
+                errors = validate_photo_asset_metadata({("test", field): candidate})
+                self.assertTrue(errors)
+
+    def test_photo_asset_validator_rejects_non_boolean_attribution(self):
+        from template_catalog import validate_photo_asset_metadata
+        candidate = {
+            "title": "صورة اختبار",
+            "preview_url": "https://upload.wikimedia.org/test.jpg",
+            "page_url": "https://commons.wikimedia.org/wiki/File:Test.jpg",
+            "artist": "Test artist",
+            "license_name": "CC0 1.0",
+            "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+            "license_notice": "Public domain",
+            "attribution_required": "false",
+        }
+        errors = validate_photo_asset_metadata({("test", "boolean"): candidate})
+        self.assertTrue(any("must be boolean" in error for error in errors))
+
 
 if __name__ == "__main__":
     unittest.main()
