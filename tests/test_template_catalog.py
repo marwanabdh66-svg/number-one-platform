@@ -107,7 +107,7 @@ class TemplateCatalogPhotoPreviewTests(unittest.TestCase):
         }
         errors = validate_photo_asset_metadata(invalid)
         self.assertTrue(any("artist" in error for error in errors))
-        self.assertTrue(any("preview_url must be an HTTPS URL" in error for error in errors))
+        self.assertTrue(any("preview_url must use an approved HTTPS host" in error for error in errors))
         self.assertTrue(any("CC BY assets must require attribution" in error for error in errors))
 
     def test_burger_topic_uses_verified_cc0_photo_preview(self):
