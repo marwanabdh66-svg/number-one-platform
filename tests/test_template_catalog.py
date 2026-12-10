@@ -264,7 +264,9 @@ class TemplateCatalogPhotoPreviewTests(unittest.TestCase):
         response.headers.get_content_type.return_value = "text/html"
         response.read.return_value = b"<html>error</html>"
 
-        with patch("template_catalog.urlopen", return_value=response):
+        opener = MagicMock()
+        opener.open.return_value.__enter__.return_value = response
+        with patch("template_catalog.build_opener", return_value=opener):
             self.assertIsNone(
                 fetch_photo_preview_bytes(
                     "https://upload.wikimedia.org/example/error",
@@ -274,7 +276,9 @@ class TemplateCatalogPhotoPreviewTests(unittest.TestCase):
 
         response.headers.get_content_type.return_value = "image/jpeg"
         response.read.return_value = b"12345"
-        with patch("template_catalog.urlopen", return_value=response):
+        opener = MagicMock()
+        opener.open.return_value.__enter__.return_value = response
+        with patch("template_catalog.build_opener", return_value=opener):
             self.assertIsNone(
                 fetch_photo_preview_bytes(
                     "https://upload.wikimedia.org/example/large.jpg",
