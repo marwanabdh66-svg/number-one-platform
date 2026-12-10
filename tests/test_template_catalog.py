@@ -1,5 +1,6 @@
 import base64
 import unittest
+from urllib.request import Request
 from unittest.mock import MagicMock, patch
 
 
@@ -210,14 +211,15 @@ class TemplateCatalogPhotoPreviewTests(unittest.TestCase):
         handler = _SafePreviewRedirectHandler()
         with self.assertRaises(Exception):
             handler.redirect_request(
-                MagicMock(), MagicMock(), 302, "Found", {}, "https://example.com/steal"
+                Request("https://upload.wikimedia.org/start.jpg"), MagicMock(), 302,
+                "Found", {}, "https://example.com/steal"
             )
 
     def test_redirect_handler_allows_only_approved_https_hosts(self):
         handler = _SafePreviewRedirectHandler()
         result = handler.redirect_request(
-            MagicMock(), MagicMock(), 302, "Found", {},
-            "https://thumb.wikimedia.org/photo.jpg",
+            Request("https://upload.wikimedia.org/start.jpg"), MagicMock(), 302,
+            "Found", {}, "https://thumb.wikimedia.org/photo.jpg",
         )
         self.assertIsNotNone(result)
 
