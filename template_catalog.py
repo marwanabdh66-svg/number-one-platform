@@ -13,7 +13,23 @@ from html import escape
 from itertools import product
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+
+class _SafePreviewRedirectHandler(HTTPRedirectHandler):
+    """Reject untrusted redirect targets before urllib opens them."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        parsed = urlsplit(str(newurl or "").strip())
+        if (
+            parsed.scheme != "https"
+            or parsed.hostname not in _PREVIEW_ALLOWED_HOSTS
+            or parsed.port not in (None, 443)
+            or parsed.username is not None
+            or parsed.password is not None
+        ):
+            raise HTTPError(newurl, code, "Untrusted preview redirect target", headers, fp)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 
@@ -50,7 +66,8 @@ def fetch_photo_preview_bytes(
                 "Accept": "image/avif,image/webp,image/jpeg,image/png,image/*",
             },
         )
-        with urlopen(request, timeout=safe_timeout) as response:
+        opener = build_opener(_SafePreviewRedirectHandler())
+        with opener.open(request, timeout=safe_timeout) as response:
             # Validate the final URL too: urllib follows redirects by default.
             # A trusted Wikimedia URL must not redirect the app to another host.
             final_url = urlsplit(str(response.geturl() or "").strip())
