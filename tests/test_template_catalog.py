@@ -18,6 +18,7 @@ from template_catalog import (
     render_preview_data_uri,
     template_page_state_key,
     validate_photo_asset_metadata,
+    _SafePreviewRedirectHandler,
 )
 
 
@@ -197,13 +198,28 @@ class TemplateCatalogPhotoPreviewTests(unittest.TestCase):
         opener.open.assert_called_once()
 
     def test_photo_fetch_rejects_credentials_in_original_url(self):
-        with patch("template_catalog.urlopen") as mocked_open:
+        with patch("template_catalog.build_opener") as mocked_open:
             self.assertIsNone(
                 fetch_photo_preview_bytes(
                     "https://user:secret@upload.wikimedia.org/example/photo.jpg"
                 )
             )
             mocked_open.assert_not_called()
+
+    def test_redirect_handler_blocks_untrusted_target_before_request(self):
+        handler = _SafePreviewRedirectHandler()
+        with self.assertRaises(Exception):
+            handler.redirect_request(
+                MagicMock(), MagicMock(), 302, "Found", {}, "https://example.com/steal"
+            )
+
+    def test_redirect_handler_allows_only_approved_https_hosts(self):
+        handler = _SafePreviewRedirectHandler()
+        result = handler.redirect_request(
+            MagicMock(), MagicMock(), 302, "Found", {},
+            "https://thumb.wikimedia.org/photo.jpg",
+        )
+        self.assertIsNotNone(result)
 
     def test_photo_fetch_rejects_redirect_to_untrusted_host(self):
         response = MagicMock()
@@ -231,7 +247,9 @@ class TemplateCatalogPhotoPreviewTests(unittest.TestCase):
         response.headers.get_content_type.return_value = "image/jpeg"
         response.read.return_value = b"trusted-image"
 
-        with patch("template_catalog.urlopen", return_value=response):
+        opener = MagicMock()
+        opener.open.return_value.__enter__.return_value = response
+        with patch("template_catalog.build_opener", return_value=opener):
             self.assertEqual(
                 fetch_photo_preview_bytes(
                     "https://upload.wikimedia.org/example/photo.jpg"
