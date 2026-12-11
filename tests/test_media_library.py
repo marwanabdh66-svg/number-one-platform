@@ -57,6 +57,20 @@ class MediaLibraryNormalizationTests(unittest.TestCase):
         self.assertTrue(results[0]["attribution_required"])
         self.assertIn("المشاركة بالمثل", results[0]["license_notice"])
 
+    def test_cc_by_label_without_canonical_license_url_is_excluded(self):
+        page = self.make_page(
+            license_name="CC BY 4.0",
+            license_url="",
+        )
+        self.assertEqual(normalize_media_pages([page], "image"), [])
+
+    def test_cc_by_sa_label_without_canonical_license_url_is_excluded(self):
+        page = self.make_page(
+            license_name="CC BY-SA 4.0",
+            license_url="",
+        )
+        self.assertEqual(normalize_media_pages([page], "image"), [])
+
     def test_noncommercial_and_no_derivatives_are_excluded(self):
         noncommercial = self.make_page(
             license_name="CC BY-NC 4.0",
