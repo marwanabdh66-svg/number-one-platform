@@ -109,7 +109,9 @@ def _license_details(metadata: dict) -> tuple[str, str, str] | None:
         )
 
     if "by-sa" in combined or "by_sa" in combined:
-        if "creativecommons.org/licenses/by-sa/" not in license_url.casefold() and "cc by-sa" not in license_name.casefold():
+        # A display label alone is not enough: keep a canonical license URL
+        # so the UI can show users the exact reuse terms.
+        if "https://creativecommons.org/licenses/by-sa/" not in license_url.casefold():
             return None
         return (
             license_name or "CC BY-SA",
@@ -117,10 +119,7 @@ def _license_details(metadata: dict) -> tuple[str, str, str] | None:
             "يسمح بالاستخدام التجاري مع نسب المؤلف ومراعاة شرط المشاركة بالمثل عند إنشاء عمل مشتق.",
         )
 
-    if (
-        "creativecommons.org/licenses/by/" in license_url.casefold()
-        or re.search(r"\bcc[ -]?by(?:\s|$)", license_name.casefold())
-    ):
+    if "https://creativecommons.org/licenses/by/" in license_url.casefold():
         return (
             license_name or "CC BY",
             license_url,
