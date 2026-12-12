@@ -58,17 +58,11 @@ class MediaLibraryNormalizationTests(unittest.TestCase):
         self.assertIn("المشاركة بالمثل", results[0]["license_notice"])
 
     def test_cc_by_label_without_canonical_license_url_is_excluded(self):
-        page = self.make_page(
-            license_name="CC BY 4.0",
-            license_url="",
-        )
+        page = self.make_page(license_name="CC BY 4.0", license_url="")
         self.assertEqual(normalize_media_pages([page], "image"), [])
 
     def test_cc_by_sa_label_without_canonical_license_url_is_excluded(self):
-        page = self.make_page(
-            license_name="CC BY-SA 4.0",
-            license_url="",
-        )
+        page = self.make_page(license_name="CC BY-SA 4.0", license_url="")
         self.assertEqual(normalize_media_pages([page], "image"), [])
 
     def test_noncommercial_and_no_derivatives_are_excluded(self):
@@ -115,12 +109,27 @@ class MediaLibraryNormalizationTests(unittest.TestCase):
             "https://upload.wikimedia.org/sample-thumb",
         )
 
+    def test_video_with_noncommercial_or_no_derivatives_license_is_excluded(self):
+        noncommercial = self.make_page(
+            mime="video/webm",
+            license_name="CC BY-NC 4.0",
+            license_url="https://creativecommons.org/licenses/by-nc/4.0/",
+        )
+        no_derivatives = self.make_page(
+            mime="video/webm",
+            license_name="CC BY-ND 4.0",
+            license_url="https://creativecommons.org/licenses/by-nd/4.0/",
+        )
+        self.assertEqual(
+            normalize_media_pages([noncommercial, no_derivatives], "video"),
+            [],
+        )
+
     def test_wrong_media_type_is_excluded(self):
         self.assertEqual(
             normalize_media_pages([self.make_page()], "video"),
             [],
         )
-
 
     def test_non_wikimedia_or_insecure_asset_urls_are_excluded(self):
         invalid_urls = [
