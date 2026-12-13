@@ -39,7 +39,9 @@ def _serialize_media_asset(media):
     for field in _MEDIA_FIELDS:
         value = media.get(field)
         if field == "attribution_required":
-            clean[field] = bool(value)
+            if not isinstance(value, bool):
+                raise ValueError("Media attribution_required must be a boolean.")
+            clean[field] = value
         elif value is not None:
             clean[field] = str(value).strip()[:2048]
 
