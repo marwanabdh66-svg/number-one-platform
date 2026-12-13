@@ -209,6 +209,20 @@ class ProjectStoreMediaTests(unittest.TestCase):
                 media=media,
             )
 
+    def test_media_attribution_flag_must_be_boolean(self):
+        for invalid_value in ("false", "true", 0, 1, None):
+            with self.subTest(value=invalid_value):
+                media = self.sample_media()
+                media["attribution_required"] = invalid_value
+                with self.assertRaises(ValueError):
+                    save_project(
+                        self.connection,
+                        username="user-a",
+                        title="Invalid attribution flag",
+                        prompt="Ad prompt",
+                        media=media,
+                    )
+
     def test_media_type_is_validated(self):
         media = self.sample_media()
         media["media_type"] = "document"
