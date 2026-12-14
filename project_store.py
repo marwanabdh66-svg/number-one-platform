@@ -105,7 +105,9 @@ def _serialize_template_photo(photo):
     for field in _TEMPLATE_PHOTO_FIELDS:
         value = photo.get(field)
         if field == "attribution_required":
-            clean[field] = bool(value)
+            if not isinstance(value, bool):
+                raise ValueError("Template photo attribution_required must be a boolean.")
+            clean[field] = value
         elif value is not None:
             clean[field] = str(value).strip()[:2048]
 
