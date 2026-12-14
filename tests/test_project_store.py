@@ -168,6 +168,20 @@ class ProjectStoreMediaTests(unittest.TestCase):
                 template=template,
             )
 
+    def test_template_photo_attribution_flag_must_be_boolean(self):
+        for invalid_value in ("false", "true", 0, 1, None):
+            with self.subTest(value=invalid_value):
+                template = self.sample_template()
+                template["photo_preview"]["attribution_required"] = invalid_value
+                with self.assertRaises(ValueError):
+                    save_project(
+                        self.connection,
+                        username="user-a",
+                        title="Invalid template photo attribution",
+                        prompt="Ad prompt",
+                        template=template,
+                    )
+
     def test_old_projects_table_is_migrated_without_losing_rows(self):
         self.connection.execute("DROP TABLE projects")
         self.connection.execute(
