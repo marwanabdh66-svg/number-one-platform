@@ -223,6 +223,26 @@ class ProjectStoreMediaTests(unittest.TestCase):
                 media=media,
             )
 
+    def test_media_links_reject_unapproved_https_hosts(self):
+        invalid_links = {
+            "media_url": "https://example.com/photo.jpg",
+            "preview_url": "https://example.com/preview.jpg",
+            "page_url": "https://example.com/file",
+            "license_url": "https://example.com/license",
+        }
+        for field, value in invalid_links.items():
+            with self.subTest(field=field):
+                media = self.sample_media()
+                media[field] = value
+                with self.assertRaises(ValueError):
+                    save_project(
+                        self.connection,
+                        username="user-a",
+                        title="Untrusted media link",
+                        prompt="Ad prompt",
+                        media=media,
+                    )
+
     def test_media_attribution_flag_must_be_boolean(self):
         for invalid_value in ("false", "true", 0, 1, None):
             with self.subTest(value=invalid_value):
