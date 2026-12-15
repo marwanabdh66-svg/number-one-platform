@@ -50,13 +50,26 @@ def _serialize_media_asset(media):
             raise ValueError(f"Media metadata is missing {required}.")
 
     clean["media_type"] = media_type
-    for field in ("media_url", "preview_url", "page_url", "license_url"):
+    allowed_hosts = {
+        "media_url": {"upload.wikimedia.org"},
+        "preview_url": {"upload.wikimedia.org", "thumb.wikimedia.org"},
+        "page_url": {"commons.wikimedia.org"},
+        "license_url": {"creativecommons.org"},
+    }
+    for field, hosts in allowed_hosts.items():
         value = clean.get(field)
         if not value:
             continue
         parsed = urlparse(value)
-        if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
-            raise ValueError("Media links must be valid HTTPS URLs.")
+        if (
+            parsed.scheme != "https"
+            or parsed.hostname not in hosts
+            or parsed.port not in (None, 443)
+            or parsed.username is not None
+            or parsed.password is not None
+            or not parsed.path
+        ):
+            raise ValueError("Media links must use approved HTTPS hosts.")
 
     payload = json.dumps(clean, ensure_ascii=False, separators=(",", ":"))
     if len(payload) > 12000:
