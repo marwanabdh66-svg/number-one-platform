@@ -243,6 +243,29 @@ class ProjectStoreMediaTests(unittest.TestCase):
                         media=media,
                     )
 
+    def test_media_requiring_attribution_must_include_license_url(self):
+        media = self.sample_media()
+        media["license_url"] = ""
+        with self.assertRaisesRegex(ValueError, "official license URL"):
+            save_project(
+                self.connection,
+                username="user-a",
+                title="Missing license link",
+                prompt="Ad prompt",
+                media=media,
+            )
+
+        no_attribution_media = self.sample_media()
+        no_attribution_media["attribution_required"] = False
+        no_attribution_media["license_url"] = ""
+        save_project(
+            self.connection,
+            username="user-a",
+            title="No attribution required",
+            prompt="Ad prompt",
+            media=no_attribution_media,
+        )
+
     def test_media_attribution_flag_must_be_boolean(self):
         for invalid_value in ("false", "true", 0, 1, None):
             with self.subTest(value=invalid_value):
