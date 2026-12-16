@@ -50,6 +50,9 @@ def _serialize_media_asset(media):
             raise ValueError(f"Media metadata is missing {required}.")
 
     clean["media_type"] = media_type
+    if clean.get("attribution_required") is True and not clean.get("license_url"):
+        raise ValueError("Media requiring attribution must include an official license URL.")
+
     allowed_hosts = {
         "media_url": {"upload.wikimedia.org"},
         "preview_url": {"upload.wikimedia.org", "thumb.wikimedia.org"},
