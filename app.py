@@ -31,7 +31,7 @@ st.markdown("""
 
 page = st.radio(
     "القائمة الرئيسية",
-    ["🏠 الرئيسية", "🔐 استعادة Wi-Fi", "📱 أجهزتي", "▦ إنشاء QR", "〰️ مختبر الإشارات"],
+    ["🏠 الرئيسية", "🔐 استعادة Wi-Fi", "📱 أجهزتي", "▦ إنشاء QR", "🛡️ أمان الشبكة", "🧰 حل المشاكل", "🗂️ سجلاتي", "〰️ مختبر الإشارات"],
     horizontal=True,
     label_visibility="collapsed",
     key="main_page",
@@ -167,6 +167,108 @@ elif page == "〰️ مختبر الإشارات":
         if records:
             st.write(f"السجلات المحفوظة في الجلسة: {len(records)}")
             st.download_button("تنزيل سجلات التحليل JSON", json.dumps(records, ensure_ascii=False, indent=2).encode(), "number-one-signal-lab.json", "application/json", use_container_width=True)
+
+
+elif page == "🛡️ أمان الشبكة":
+    st.subheader("🛡️ قائمة فحص أمان Wi-Fi")
+    st.write("علّم الإعدادات التي تحققت منها في جهاز التوجيه. هذه قائمة إرشادية ولا تفحص الراوتر تلقائيًا.")
+    checks = [
+        ("تشفير WPA2-AES أو WPA3 مفعّل", "sec_encryption"),
+        ("كلمة مرور الشبكة قوية وغير مستخدمة في مواقع أخرى", "sec_password"),
+        ("كلمة مرور إدارة الراوتر مختلفة عن كلمة مرور Wi-Fi", "sec_admin"),
+        ("ميزة WPS معطّلة إذا لم تكن بحاجة إليها", "sec_wps"),
+        ("تحديث نظام الراوتر إلى إصدار موثوق حديث", "sec_update"),
+        ("شبكة الضيوف منفصلة عن أجهزتي الأساسية", "sec_guest"),
+    ]
+    done = 0
+    for label, key in checks:
+        if st.checkbox(label, key=key):
+            done += 1
+    st.progress(done / len(checks))
+    st.metric("نقاط الفحص المكتملة", f"{done} من {len(checks)}")
+    if done == len(checks):
+        st.success("أكملت جميع نقاط القائمة. استمر في مراجعتها دوريًا.")
+    else:
+        st.info("راجع النقاط غير المحددة من صفحة إعدادات الراوتر أو دليل الشركة.")
+
+elif page == "🧰 حل المشاكل":
+    st.subheader("🧰 مساعد حل مشاكل Wi-Fi")
+    issue = st.selectbox("ما المشكلة التي تواجهك؟", [
+        "الهاتف لا يتصل بالشبكة",
+        "متصل بالشبكة ولا يوجد إنترنت",
+        "الشبكة لا تظهر في قائمة Wi-Fi",
+        "الاتصال بطيء أو متقطع",
+        "نسيت كلمة مرور الشبكة",
+    ])
+    guides = {
+        "الهاتف لا يتصل بالشبكة": [
+            "تأكد من كتابة كلمة المرور بشكل صحيح مع مراعاة الأحرف.",
+            "أوقف Wi-Fi ثم شغّله، وبعدها أعد تشغيل الهاتف.",
+            "إذا استمرت المشكلة، اختر نسيان الشبكة ثم أعد الاتصال.",
+            "أعد تشغيل الراوتر، وتحقق من عدم وجود حظر للجهاز.",
+        ],
+        "متصل بالشبكة ولا يوجد إنترنت": [
+            "اختبر الإنترنت على جهاز آخر متصل بالشبكة.",
+            "تحقق من لمبات الإنترنت أو WAN في الراوتر.",
+            "أعد تشغيل الراوتر وانتظر اكتمال اتصاله بالشبكة.",
+            "إذا كانت كل الأجهزة متأثرة، تواصل مع مزود الخدمة.",
+        ],
+        "الشبكة لا تظهر في قائمة Wi-Fi": [
+            "اقترب من الراوتر وتأكد أن بث Wi-Fi مفعّل.",
+            "تأكد أن الشبكة ليست مخفية، أو أضفها يدويًا باسمها ونوع الحماية.",
+            "جرّب نطاق 2.4 GHz إذا كان جهازك لا يدعم 5 GHz.",
+            "أعد تشغيل الراوتر والهاتف.",
+        ],
+        "الاتصال بطيء أو متقطع": [
+            "اقترب من الراوتر وابتعد عن العوائق ومصادر التشويش.",
+            "أوقف التنزيلات والتحديثات الكبيرة مؤقتًا.",
+            "جرّب الاتصال بنطاق 2.4 GHz أو 5 GHz حسب المسافة.",
+            "اختبر أكثر من جهاز؛ إذا استمرت المشكلة تواصل مع مزود الخدمة.",
+        ],
+        "نسيت كلمة مرور الشبكة": [
+            "تحقق من ملصق الراوتر إذا لم تغيّر كلمة المرور الافتراضية.",
+            "اعرض كلمة المرور المحفوظة من إعدادات جهاز تملكه.",
+            "يمكن لصاحب الراوتر تغيير كلمة المرور من صفحة إدارته.",
+            "لا تُعد ضبط المصنع إلا إذا كنت المالك وتعرف بيانات إعداد الخدمة.",
+        ],
+    }
+    for i, step in enumerate(guides[issue], 1):
+        st.markdown(f"{i}. {step}")
+    st.caption("هذه إرشادات عامة؛ التطبيق لا يغيّر إعدادات الراوتر تلقائيًا.")
+
+elif page == "🗂️ سجلاتي":
+    st.subheader("🗂️ سجلات الاستخدام والملاحظات")
+    st.caption("تُحفظ البيانات في جلسة التطبيق الحالية فقط، ولا تُرفع إلى قاعدة بيانات.")
+    with st.form("network_note_form", clear_on_submit=True):
+        note_name = st.text_input("اسم الشبكة أو الجهاز")
+        note_text = st.text_area("ملاحظاتك (لا تكتب كلمة المرور)")
+        submitted = st.form_submit_button("حفظ الملاحظة", use_container_width=True)
+    if submitted:
+        if not note_name.strip() or not note_text.strip():
+            st.error("أدخل الاسم والملاحظة.")
+        else:
+            st.session_state.setdefault("network_notes", []).append({
+                "name": note_name.strip(),
+                "note": note_text.strip()
+            })
+            st.success("تم حفظ الملاحظة في هذه الجلسة.")
+    notes = st.session_state.get("network_notes", [])
+    if notes:
+        for i, item in enumerate(notes, 1):
+            with st.expander(f"{i}. {item['name']}"):
+                st.write(item["note"])
+        st.download_button(
+            "تنزيل ملاحظاتي JSON",
+            json.dumps(notes, ensure_ascii=False, indent=2).encode("utf-8"),
+            "number-one-wifi-notes.json",
+            "application/json",
+            use_container_width=True,
+        )
+        if st.button("مسح الملاحظات من الجلسة"):
+            st.session_state["network_notes"] = []
+            st.rerun()
+    else:
+        st.info("لا توجد ملاحظات محفوظة في هذه الجلسة بعد.")
 
 st.divider()
 st.caption("NUMBER ONE WiFi · واجهة عربية مبسطة · لا يتم تخزين كلمات المرور")
