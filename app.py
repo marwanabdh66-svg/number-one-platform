@@ -16,7 +16,7 @@ st.markdown("""
 .hero { background: linear-gradient(135deg,#172943,#101827); border: 1px solid #806b3d; border-radius: 18px; padding: 22px; margin-bottom: 18px; }
 .hero h1 { color: #e8c66b; font-size: 28px; margin: 0; }
 .hero p { color: #d8e0ed; margin: 6px 0 0 0; }
-.tile { background: #131f31; border: 1px solid #26374e; border-radius: 14px; padding: 14px; min-height: 76px; }
+.tile { background: linear-gradient(145deg,#17263b,#111b2b); border: 1px solid #344762; border-radius: 14px; padding: 16px; min-height: 92px; box-shadow: 0 5px 16px rgba(0,0,0,.16); }\n.tile .ico { font-size: 25px; display: block; margin-bottom: 7px; }\n.tile small { color: #aebbd0; }
 div.stButton > button, .stDownloadButton > button { border-radius: 11px; min-height: 44px; }
 div[role="radiogroup"] { gap: 7px; }
 </style>
@@ -31,7 +31,7 @@ st.markdown("""
 
 page = st.radio(
     "القائمة الرئيسية",
-    ["الرئيسية", "استعادة Wi-Fi", "أجهزتي", "إنشاء QR", "مختبر الإشارات"],
+    ["🏠 الرئيسية", "🔐 استعادة Wi-Fi", "📱 أجهزتي", "▦ إنشاء QR", "〰️ مختبر الإشارات"],
     horizontal=True,
     label_visibility="collapsed",
     key="main_page",
@@ -41,22 +41,22 @@ def has_permission(key, question):
     answer = st.radio(question, ["لا", "نعم، لدي إذن"], index=0, horizontal=True, key=key)
     return answer == "نعم، لدي إذن"
 
-if page == "الرئيسية":
-    st.subheader("مرحبًا بك")
+if page == "🏠 الرئيسية":
+    st.subheader("👋 مرحبًا بك")
     st.write("اختر الأداة التي تريد استخدامها من القائمة بالأعلى.")
     c1, c2 = st.columns(2)
     with c1:
-        st.markdown('<div class="tile">🔐 <b>استعادة Wi-Fi</b><br><small>قراءة بيانات رمز مشاركة الشبكة</small></div>', unsafe_allow_html=True)
+        st.markdown('<div class="tile"><span class="ico">🔐</span><b>استعادة Wi-Fi</b><br><small>قراءة بيانات رمز مشاركة الشبكة</small></div>', unsafe_allow_html=True)
     with c2:
-        st.markdown('<div class="tile">📱 <b>أجهزتي</b><br><small>إرشادات استعادة كلمات المرور المحفوظة</small></div>', unsafe_allow_html=True)
+        st.markdown('<div class="tile"><span class="ico">📱</span><b>أجهزتي</b><br><small>إرشادات استعادة كلمات المرور المحفوظة</small></div>', unsafe_allow_html=True)
     c3, c4 = st.columns(2)
     with c3:
-        st.markdown('<div class="tile">🔳 <b>إنشاء QR</b><br><small>مشاركة شبكتك بسهولة</small></div>', unsafe_allow_html=True)
+        st.markdown('<div class="tile"><span class="ico">▦</span><b>إنشاء QR</b><br><small>مشاركة شبكتك بسهولة</small></div>', unsafe_allow_html=True)
     with c4:
-        st.markdown('<div class="tile">〰️ <b>مختبر الإشارات</b><br><small>تحليل بيانات ومحاكاة محلية</small></div>', unsafe_allow_html=True)
+        st.markdown('<div class="tile"><span class="ico">〰️</span><b>مختبر الإشارات</b><br><small>تحليل بيانات ومحاكاة محلية</small></div>', unsafe_allow_html=True)
     st.info("ابدأ باختيار إحدى الأدوات. لا يحاول التطبيق اختراق الشبكات أو تعطيل الاتصالات.")
 
-elif page == "استعادة Wi-Fi":
+elif page == "🔐 استعادة Wi-Fi":
     st.subheader("🔐 استعادة بيانات Wi-Fi")
     ssid = st.text_input("اسم الشبكة (SSID)", placeholder="اكتب اسم شبكتك")
     allowed = has_permission("wifi_restore_permission", "هل تملك الشبكة أو لديك إذن صريح باستعادة بياناتها؟")
@@ -83,8 +83,8 @@ elif page == "استعادة Wi-Fi":
             except ValueError as exc:
                 st.error(str(exc))
 
-elif page == "أجهزتي":
-    st.subheader("📱 استعادة كلمة مرور محفوظة على أجهزتك")
+elif page == "📱 أجهزتي":
+    st.subheader("📱 أجهزتي واستعادة كلمات المرور")
     ssid = st.text_input("اسم الشبكة", placeholder="اكتب اسم الشبكة", key="device_ssid")
     allowed = has_permission("device_permission", "هل تملك الجهاز أو لديك إذن باستخدامه؟")
     if not allowed or not ssid.strip():
@@ -105,8 +105,8 @@ elif page == "أجهزتي":
             st.code(f'nmcli --show-secrets connection show "{ssid.strip()}"', language="bash")
             st.caption("نفّذ الأمر محليًا على جهاز Linux المصرّح لك بإدارته.")
 
-elif page == "إنشاء QR":
-    st.subheader("🔳 إنشاء رمز QR لشبكتك")
+elif page == "▦ إنشاء QR":
+    st.subheader("▦ إنشاء رمز QR لشبكتك")
     ssid = st.text_input("اسم الشبكة")
     security = st.selectbox("نوع الحماية", ["WPA", "WEP", "nopass"])
     password = st.text_input("كلمة المرور", type="password", disabled=(security == "nopass"))
@@ -127,7 +127,7 @@ elif page == "إنشاء QR":
             st.download_button("تنزيل صورة QR", buffer.getvalue(), "number-one-wifi-qr.png", "image/png", use_container_width=True)
             st.caption("شارك الرمز مع أشخاص تثق بهم فقط.")
 
-elif page == "مختبر الإشارات":
+elif page == "〰️ مختبر الإشارات":
     st.subheader("〰️ مختبر تحليل الإشارات")
     st.warning("تحليل بيانات وصفية ومحاكاة مرئية محلية فقط؛ لا يوجد التقاط أو نسخ أو إعادة بث لإشارات لاسلكية حقيقية.")
     allowed = has_permission("signal_permission", "هل تملك الجهاز أو لديك إذن صريح من مالكه لتحليل بياناته؟")
