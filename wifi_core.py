@@ -5,7 +5,7 @@ def _split_unescaped(value, separator):
         if escaped:
             current.append(char)
             escaped = False
-        elif char == "\\\\":
+        elif char == "\\":
             escaped = True
         elif char == separator:
             parts.append("".join(current))
@@ -13,7 +13,7 @@ def _split_unescaped(value, separator):
         else:
             current.append(char)
     if escaped:
-        current.append("\\\\")
+        current.append("\\")
     parts.append("".join(current))
     return parts
 
