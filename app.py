@@ -173,59 +173,64 @@ elif page == "〰️ مختبر الإشارات":
 elif page == "🔑 كلمات المرور":
     st.subheader("🔑 أدوات كلمات مرور Wi-Fi")
     st.info("تُنفّذ العمليات في جلسة التطبيق فقط. لا تدخل كلمة مرور لا تملكها أو لا تملك إذنًا بفحصها.")
-    tool = st.radio("اختر الأداة", ["إنشاء كلمة مرور قوية", "فحص قوة كلمة المرور"], horizontal=True)
-    if tool == "إنشاء كلمة مرور قوية":
-        import secrets
-        import string
-        length = st.slider("طول كلمة المرور", min_value=12, max_value=40, value=20)
-        use_upper = st.checkbox("أحرف إنجليزية كبيرة", value=True)
-        use_lower = st.checkbox("أحرف إنجليزية صغيرة", value=True)
-        use_digits = st.checkbox("أرقام", value=True)
-        use_symbols = st.checkbox("رموز خاصة", value=True)
-        if st.button("إنشاء كلمة مرور", type="primary", use_container_width=True):
-            alphabet = ""
-            if use_upper:
-                alphabet += string.ascii_uppercase
-            if use_lower:
-                alphabet += string.ascii_lowercase
-            if use_digits:
-                alphabet += string.digits
-            if use_symbols:
-                alphabet += "!@#$%^&*()-_=+[]{}?"
-            if not alphabet:
-                st.error("اختر نوعًا واحدًا على الأقل.")
-            else:
-                generated = "".join(secrets.choice(alphabet) for _ in range(length))
-                st.success("تم إنشاء كلمة مرور عشوائية.")
-                st.code(generated)
-                st.caption("احفظها في مكان آمن ولا تشاركها علنًا.")
+    allowed = has_permission("password_lab_permission", "هل تملك الصلاحية القانونية لاختبار كلمات المرور أو إعدادات موقع تملكه أو تديره؟")
+    if not allowed:
+        st.info("لن تُفتح الأدوات قبل تأكيد الصلاحية. لا تُجرّب كلمات مرور على حسابات أو مواقع لا تملكها.")
     else:
-        candidate = st.text_input("أدخل كلمة المرور التي تريد فحصها", type="password")
-        reveal = st.checkbox("إظهار كلمة المرور أثناء الفحص")
-        if candidate:
-            score = 0
-            length_ok = len(candidate) >= 12
-            has_lower = any(ch.islower() for ch in candidate)
-            has_upper = any(ch.isupper() for ch in candidate)
-            has_digit = any(ch.isdigit() for ch in candidate)
-            has_symbol = any(not ch.isalnum() for ch in candidate)
-            score = sum([length_ok, has_lower, has_upper, has_digit, has_symbol])
-            st.progress(score / 5)
-            st.write(f"معايير القوة المتحققة: {score} من 5")
-            st.write("• 12 حرفًا أو أكثر:", "نعم" if length_ok else "لا")
-            st.write("• أحرف صغيرة:", "نعم" if has_lower else "لا")
-            st.write("• أحرف كبيرة:", "نعم" if has_upper else "لا")
-            st.write("• أرقام:", "نعم" if has_digit else "لا")
-            st.write("• رموز خاصة:", "نعم" if has_symbol else "لا")
-            if score <= 2:
-                st.warning("كلمة المرور تحتاج إلى تقوية.")
-            elif score <= 4:
-                st.info("مقبولة، لكن يمكن تحسينها.")
-            else:
-                st.success("تستوفي معايير القوة الأساسية.")
-            if reveal:
-                st.code(candidate)
-            st.caption("هذا تقييم إرشادي للتركيب والطول، وليس اختبارًا لقواعد بيانات كلمات المرور المسربة. لا يتم حفظ الكلمة.")
+        tool = st.radio("اختر الأداة", ["إنشاء كلمة مرور قوية", "فحص قوة كلمة المرور"], horizontal=True)
+        if tool == "إنشاء كلمة مرور قوية":
+            import secrets
+            import string
+            length = st.slider("طول كلمة المرور", min_value=12, max_value=40, value=20)
+            use_upper = st.checkbox("أحرف إنجليزية كبيرة", value=True)
+            use_lower = st.checkbox("أحرف إنجليزية صغيرة", value=True)
+            use_digits = st.checkbox("أرقام", value=True)
+            use_symbols = st.checkbox("رموز خاصة", value=True)
+            if st.button("إنشاء كلمة مرور", type="primary", use_container_width=True):
+                alphabet = ""
+                if use_upper:
+                    alphabet += string.ascii_uppercase
+                if use_lower:
+                    alphabet += string.ascii_lowercase
+                if use_digits:
+                    alphabet += string.digits
+                if use_symbols:
+                    alphabet += "!@#$%^&*()-_=+[]{}?"
+                if not alphabet:
+                    st.error("اختر نوعًا واحدًا على الأقل.")
+                else:
+                    generated = "".join(secrets.choice(alphabet) for _ in range(length))
+                    st.success("تم إنشاء كلمة مرور عشوائية.")
+                    st.code(generated)
+                    st.caption("احفظها في مكان آمن ولا تشاركها علنًا.")
+        else:
+            candidate = st.text_input("أدخل كلمة المرور التي تريد فحصها", type="password")
+            reveal = st.checkbox("إظهار كلمة المرور أثناء الفحص")
+            if candidate:
+                score = 0
+                length_ok = len(candidate) >= 12
+                has_lower = any(ch.islower() for ch in candidate)
+                has_upper = any(ch.isupper() for ch in candidate)
+                has_digit = any(ch.isdigit() for ch in candidate)
+                has_symbol = any(not ch.isalnum() for ch in candidate)
+                score = sum([length_ok, has_lower, has_upper, has_digit, has_symbol])
+                st.progress(score / 5)
+                st.write(f"معايير القوة المتحققة: {score} من 5")
+                st.write("• 12 حرفًا أو أكثر:", "نعم" if length_ok else "لا")
+                st.write("• أحرف صغيرة:", "نعم" if has_lower else "لا")
+                st.write("• أحرف كبيرة:", "نعم" if has_upper else "لا")
+                st.write("• أرقام:", "نعم" if has_digit else "لا")
+                st.write("• رموز خاصة:", "نعم" if has_symbol else "لا")
+                if score <= 2:
+                    st.warning("كلمة المرور تحتاج إلى تقوية.")
+                elif score <= 4:
+                    st.info("مقبولة، لكن يمكن تحسينها.")
+                else:
+                    st.success("تستوفي معايير القوة الأساسية.")
+                if reveal:
+                    st.code(candidate)
+                st.caption("هذا تقييم إرشادي للتركيب والطول، وليس اختبارًا لقواعد بيانات كلمات المرور المسربة. لا يتم حفظ الكلمة.")
+
 
 elif page == "📡 إعداد الراوتر":
     st.subheader("📡 دليل إعداد الراوتر")
