@@ -22,31 +22,59 @@ div.stButton > button, .stDownloadButton > button { border-radius: 12px; min-hei
 st.markdown('<div class="brand"><h1>👑 NUMBER ONE WiFi</h1><p>استعادة وإدارة بيانات شبكات Wi-Fi التي تملكها أو لديك إذن بإدارتها</p></div>', unsafe_allow_html=True)
 st.warning("هذه الأداة لا تخترق الشبكات ولا تخمّن كلمات المرور. لا تستخدمها إلا مع شبكاتك أو الأجهزة التي لديك تصريح بإدارتها.")
 
+st.subheader("١) اختر الشبكة وأكّد الصلاحية")
+target_ssid = st.text_input("اسم شبكة Wi-Fi التي تريد استعادة بياناتها", placeholder="اكتب اسم الشبكة (SSID)")
+permission = st.radio(
+    "هل لديك إذن صريح من مالك الشبكة لاستعادة كلمة مرورها أو إدارتها؟",
+    ["لا", "نعم، لدي إذن"],
+    index=0,
+    horizontal=True,
+    key="wifi_permission",
+)
+if permission == "نعم، لدي إذن" and target_ssid.strip():
+    st.session_state["wifi_authorized"] = True
+    st.session_state["wifi_target_ssid"] = target_ssid.strip()
+    st.success(f"تم تأكيد الإذن لهذه الشبكة: {target_ssid.strip()}. يمكنك استخدام طرق الاستعادة المصرّح بها أدناه.")
+else:
+    st.session_state["wifi_authorized"] = False
+    st.session_state.pop("wifi_target_ssid", None)
+    if permission == "نعم، لدي إذن":
+        st.info("اكتب اسم الشبكة أولًا.")
+    else:
+        st.info("أدوات استعادة كلمات المرور مقفلة حتى تؤكد أن لديك إذنًا.")
+st.caption("لا يمكن للتطبيق المستضاف على الويب مسح الشبكات القريبة أو كشف كلمات مرورها تلقائيًا. هذا التأكيد تنظيمي ولا يثبت الإذن تقنيًا.")
+
 tab1, tab2, tab3, tab4 = st.tabs(["استعادة عبر QR", "من أجهزتي", "إنشاء QR", "الأمان والمساعدة"])
 
 with tab1:
     st.subheader("قراءة بيانات رمز Wi-Fi")
+    if not st.session_state.get("wifi_authorized", False):
+        st.warning("أكد امتلاكك إذنًا وأدخل اسم الشبكة في الأعلى لفتح أدوات الاستعادة.")
+    else:
     st.write("امسح رمز مشاركة الشبكة بكاميرا هاتفك أو تطبيق موثوق لقراءة QR، ثم الصق النص الناتج هنا. لا ترفع الرمز إلى مواقع غير موثوقة.")
-    payload = st.text_area("نص رمز Wi-Fi", placeholder="WIFI:T:WPA;S:اسم الشبكة;P:كلمة المرور;;", height=110)
-    if st.button("قراءة بيانات الشبكة", type="primary", use_container_width=True):
-        try:
-            data = parse_wifi_qr(payload)
-            st.success("تم تحليل بيانات الرمز.")
-            st.write("**اسم الشبكة (SSID):**", data["ssid"] or "غير محدد")
-            st.write("**نوع الحماية:**", data["security"] or "غير محدد")
-            if data["hidden"]:
-                st.info("الشبكة مخفية.")
-            if data["password"]:
-                st.code(data["password"], language=None)
-                st.caption("تعامل مع كلمة المرور كبيانات سرية، ولا تشارك لقطة الشاشة.")
-            else:
-                st.info("هذا الرمز لا يحتوي على كلمة مرور؛ قد تكون الشبكة مفتوحة.")
-        except ValueError as exc:
-            st.error(str(exc))
+        payload = st.text_area("نص رمز Wi-Fi", placeholder="WIFI:T:WPA;S:اسم الشبكة;P:كلمة المرور;;", height=110)
+        if st.button("قراءة بيانات الشبكة", type="primary", use_container_width=True):
+            try:
+                data = parse_wifi_qr(payload)
+                st.success("تم تحليل بيانات الرمز.")
+                st.write("**اسم الشبكة (SSID):**", data["ssid"] or "غير محدد")
+                st.write("**نوع الحماية:**", data["security"] or "غير محدد")
+                if data["hidden"]:
+                    st.info("الشبكة مخفية.")
+                if data["password"]:
+                    st.code(data["password"], language=None)
+                    st.caption("تعامل مع كلمة المرور كبيانات سرية، ولا تشارك لقطة الشاشة.")
+                else:
+                    st.info("هذا الرمز لا يحتوي على كلمة مرور؛ قد تكون الشبكة مفتوحة.")
+            except ValueError as exc:
+                st.error(str(exc))
 
 with tab2:
     st.subheader("استعادة كلمة مرور محفوظة على أجهزتك")
-    device = st.selectbox("اختر نوع جهازك", ["Android", "iPhone / iPad", "Windows", "macOS", "Linux"])
+    if not st.session_state.get("wifi_authorized", False):
+        st.warning("أكد امتلاكك إذنًا وأدخل اسم الشبكة في الأعلى لفتح أدوات الاستعادة.")
+    else:
+        device = st.selectbox("اختر نوع جهازك", ["Android", "iPhone / iPad", "Windows", "macOS", "Linux"])
     if device == "Android":
         st.markdown("""
 1. افتح **الإعدادات ← الشبكة والإنترنت ← Wi-Fi**.
