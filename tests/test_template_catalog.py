@@ -28,6 +28,13 @@ class TemplateCatalogPhotoPreviewTests(unittest.TestCase):
         self.assertEqual(len(TEMPLATE_CATALOG), 400)
         self.assertEqual(len({item["id"] for item in TEMPLATE_CATALOG}), 400)
 
+    def test_catalog_has_ten_evenly_distributed_categories(self):
+        from collections import Counter
+
+        category_counts = Counter(item["category"] for item in TEMPLATE_CATALOG)
+        self.assertEqual(len(category_counts), 10)
+        self.assertEqual(set(category_counts.values()), {40})
+
     def test_search_matches_template_id_and_description(self):
         first = TEMPLATE_CATALOG[0]
         self.assertEqual(search_templates(query=first["id"]), [first])
