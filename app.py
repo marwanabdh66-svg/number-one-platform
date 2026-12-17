@@ -1,5 +1,8 @@
 import streamlit as st
 import qrcode
+import hashlib
+import json
+import math
 from io import BytesIO
 from wifi_core import parse_wifi_qr
 
@@ -36,7 +39,7 @@ else:
     st.info("أدوات استعادة كلمات المرور مقفلة. اكتب اسم الشبكة وأكّد أن لديك إذنًا.")
 st.caption("التطبيق المستضاف على الويب لا يستطيع مسح الشبكات القريبة أو كشف كلمات مرورها تلقائيًا. اختيار نعم هو إقرار منك وليس إثباتًا تقنيًا للإذن.")
 
-tab1, tab2, tab3, tab4 = st.tabs(["استعادة عبر QR", "من أجهزتي", "إنشاء QR", "الأمان والمساعدة"])
+tab1, tab2, tab3, tab4, tab5 = st.tabs(["استعادة عبر QR", "من أجهزتي", "إنشاء QR", "الأمان والمساعدة", "مختبر الإشارات"])
 
 with tab1:
     st.subheader("قراءة بيانات رمز Wi-Fi")
@@ -127,4 +130,89 @@ with tab4:
 - لا تشارك كلمات المرور أو رموز QR علنًا.
 """)
     st.info("إذا نسيت كلمة مرور الراوتر، راجع الملصق الموجود عليه أو صفحة الإدارة الرسمية بعد إثبات ملكيتك.")
-st.caption("NUMBER ONE WiFi · أداة استعادة محلية إرشادية · لا يتم تخزين كلمات المرور")
+
+with tab5:
+    st.subheader("مختبر تحليل الإشارات ومحاكاتها")
+    st.warning("هذا المختبر يحلل بيانات وصفية تدخلها بنفسك وينشئ محاكاة مرئية محلية فقط. لا يلتقط موجات الراديو ولا ينسخ أو يعيد بث إشارات حقيقية.")
+    signal_permission = st.radio(
+        "هل تملك الجهاز أو لديك إذن صريح من مالكه لتحليل بياناته؟",
+        ["لا", "نعم، لدي إذن"],
+        index=0,
+        horizontal=True,
+        key="signal_permission",
+    )
+    signal_categories = [
+        "أجهزة التحكم والشاشات",
+        "إشارات السيارات",
+        "إشارات الهواتف",
+        "أجهزة المنزل الذكي",
+        "إشارات Wi-Fi وBluetooth",
+        "أنواع أخرى",
+    ]
+    if signal_permission != "نعم، لدي إذن":
+        st.info("أدخل تأكيد الصلاحية لفتح أدوات المختبر. لا تبدأ تحليل جهاز لا تملكه أو لا تملك إذنًا بفحصه.")
+    else:
+        signal_category = st.selectbox("نوع الجهاز أو الإشارة", signal_categories, key="signal_category")
+        device_label = st.text_input("اسم الجهاز أو وصفه", placeholder="مثال: شاشة المنزل أو حساس تملكه", key="signal_device")
+        signal_notes = st.text_area(
+            "بيانات الإشارة أو ملاحظاتك",
+            placeholder="أدخل وصفًا أو بيانات تقنية غير سرية حصلت عليها من أداة تشخيص مصرح بها. لا تدخل رموز فتح أو مفاتيح دخول.",
+            height=100,
+            key="signal_notes",
+        )
+        signal_profile = st.selectbox(
+            "نوع المحاكاة المحلية",
+            ["نمط دوري تجريبي", "نبضات تجريبية", "إشارة متغيرة تجريبية"],
+            key="signal_profile",
+        )
+        if st.button("تحليل البيانات وإنشاء محاكاة محلية", type="primary", use_container_width=True):
+            if not device_label.strip() or not signal_notes.strip():
+                st.error("أدخل وصف الجهاز وبيانات التحليل أولًا.")
+            else:
+                source = {
+                    "category": signal_category,
+                    "device": device_label.strip(),
+                    "notes": signal_notes.strip(),
+                    "simulation": signal_profile,
+                }
+                fingerprint = hashlib.sha256(
+                    json.dumps(source, ensure_ascii=False, sort_keys=True).encode("utf-8")
+                ).hexdigest()
+                sample = []
+                for i in range(80):
+                    x = i / 10
+                    if signal_profile == "نبضات تجريبية":
+                        y = 1.0 if (i % 20) < 5 else 0.08
+                    elif signal_profile == "إشارة متغيرة تجريبية":
+                        y = 0.5 + 0.35 * math.sin(x) + 0.12 * math.sin(3 * x)
+                    else:
+                        y = 0.5 + 0.4 * math.sin(x)
+                    sample.append({"العينة": i, "القيمة التجريبية": y})
+                record = {
+                    **source,
+                    "fingerprint_sha256": fingerprint,
+                    "simulation_samples": sample,
+                    "notice": "بيانات وصفية ومحاكاة مرئية محلية؛ ليست نسخة من بث لاسلكي حقيقي ولا تصلح للتحكم بجهاز.",
+                }
+                if "signal_records" not in st.session_state:
+                    st.session_state.signal_records = []
+                st.session_state.signal_records.append(record)
+                st.success("اكتمل تحليل البيانات الوصفية وإنشاء المحاكاة المحلية.")
+                st.write("**بصمة البيانات (SHA-256):**")
+                st.code(fingerprint)
+                st.line_chart(sample, x="العينة", y="القيمة التجريبية")
+                st.caption("الرسم موجة اصطناعية للتوضيح فقط، ولا يمثل الإشارة الأصلية.")
+        saved_records = st.session_state.get("signal_records", [])
+        if saved_records:
+            st.write(f"**السجلات المحفوظة في هذه الجلسة: {len(saved_records)}**")
+            st.download_button(
+                "حفظ سجلات التحليل بصيغة JSON",
+                data=json.dumps(saved_records, ensure_ascii=False, indent=2).encode("utf-8"),
+                file_name="number-one-signal-lab.json",
+                mime="application/json",
+                use_container_width=True,
+            )
+            st.caption("السجلات محفوظة مؤقتًا في الجلسة الحالية فقط؛ نزّل الملف للاحتفاظ بها.")
+        st.info("لا يتضمن المختبر التقاطًا لاسلكيًا مباشرًا أو إعادة إرسال/استنساخ إشارات السيارات أو الهواتف أو أجهزة التحكم أو تجاوز أنظمة الحماية.")
+
+st.caption("NUMBER ONE WiFi · أدوات استعادة ومحاكاة محلية آمنة · لا يتم تخزين كلمات المرور")
