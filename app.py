@@ -31,7 +31,7 @@ st.markdown("""
 
 page = st.radio(
     "القائمة الرئيسية",
-    ["🏠 الرئيسية", "🔐 استعادة Wi-Fi", "📱 أجهزتي", "▦ إنشاء QR", "🛡️ أمان الشبكة", "🧰 حل المشاكل", "🗂️ سجلاتي", "〰️ مختبر الإشارات"],
+    ["🏠 الرئيسية", "🔐 استعادة Wi-Fi", "📱 أجهزتي", "▦ إنشاء QR", "🔑 كلمات المرور", "📡 إعداد الراوتر", "🛡️ أمان الشبكة", "🧰 حل المشاكل", "🗂️ سجلاتي", "〰️ مختبر الإشارات"],
     horizontal=True,
     label_visibility="collapsed",
     key="main_page",
@@ -168,6 +168,119 @@ elif page == "〰️ مختبر الإشارات":
             st.write(f"السجلات المحفوظة في الجلسة: {len(records)}")
             st.download_button("تنزيل سجلات التحليل JSON", json.dumps(records, ensure_ascii=False, indent=2).encode(), "number-one-signal-lab.json", "application/json", use_container_width=True)
 
+
+
+elif page == "🔑 كلمات المرور":
+    st.subheader("🔑 أدوات كلمات مرور Wi-Fi")
+    st.info("تُنفّذ العمليات في جلسة التطبيق فقط. لا تدخل كلمة مرور لا تملكها أو لا تملك إذنًا بفحصها.")
+    tool = st.radio("اختر الأداة", ["إنشاء كلمة مرور قوية", "فحص قوة كلمة المرور"], horizontal=True)
+    if tool == "إنشاء كلمة مرور قوية":
+        import secrets
+        import string
+        length = st.slider("طول كلمة المرور", min_value=12, max_value=40, value=20)
+        use_upper = st.checkbox("أحرف إنجليزية كبيرة", value=True)
+        use_lower = st.checkbox("أحرف إنجليزية صغيرة", value=True)
+        use_digits = st.checkbox("أرقام", value=True)
+        use_symbols = st.checkbox("رموز خاصة", value=True)
+        if st.button("إنشاء كلمة مرور", type="primary", use_container_width=True):
+            alphabet = ""
+            if use_upper:
+                alphabet += string.ascii_uppercase
+            if use_lower:
+                alphabet += string.ascii_lowercase
+            if use_digits:
+                alphabet += string.digits
+            if use_symbols:
+                alphabet += "!@#$%^&*()-_=+[]{}?"
+            if not alphabet:
+                st.error("اختر نوعًا واحدًا على الأقل.")
+            else:
+                generated = "".join(secrets.choice(alphabet) for _ in range(length))
+                st.success("تم إنشاء كلمة مرور عشوائية.")
+                st.code(generated)
+                st.caption("احفظها في مكان آمن ولا تشاركها علنًا.")
+    else:
+        candidate = st.text_input("أدخل كلمة المرور التي تريد فحصها", type="password")
+        reveal = st.checkbox("إظهار كلمة المرور أثناء الفحص")
+        if candidate:
+            score = 0
+            length_ok = len(candidate) >= 12
+            has_lower = any(ch.islower() for ch in candidate)
+            has_upper = any(ch.isupper() for ch in candidate)
+            has_digit = any(ch.isdigit() for ch in candidate)
+            has_symbol = any(not ch.isalnum() for ch in candidate)
+            score = sum([length_ok, has_lower, has_upper, has_digit, has_symbol])
+            st.progress(score / 5)
+            st.write(f"معايير القوة المتحققة: {score} من 5")
+            st.write("• 12 حرفًا أو أكثر:", "نعم" if length_ok else "لا")
+            st.write("• أحرف صغيرة:", "نعم" if has_lower else "لا")
+            st.write("• أحرف كبيرة:", "نعم" if has_upper else "لا")
+            st.write("• أرقام:", "نعم" if has_digit else "لا")
+            st.write("• رموز خاصة:", "نعم" if has_symbol else "لا")
+            if score <= 2:
+                st.warning("كلمة المرور تحتاج إلى تقوية.")
+            elif score <= 4:
+                st.info("مقبولة، لكن يمكن تحسينها.")
+            else:
+                st.success("تستوفي معايير القوة الأساسية.")
+            if reveal:
+                st.code(candidate)
+            st.caption("هذا تقييم إرشادي للتركيب والطول، وليس اختبارًا لقواعد بيانات كلمات المرور المسربة. لا يتم حفظ الكلمة.")
+
+elif page == "📡 إعداد الراوتر":
+    st.subheader("📡 دليل إعداد الراوتر")
+    st.write("اختر ما تريد إعداده لعرض خطوات واضحة. تختلف أسماء القوائم حسب الشركة والطراز.")
+    setup = st.selectbox("الإعداد المطلوب", [
+        "تغيير اسم شبكة Wi-Fi",
+        "تغيير كلمة مرور Wi-Fi",
+        "تفعيل تشفير آمن",
+        "إنشاء شبكة ضيوف",
+        "تحديث الراوتر",
+        "إعادة ضبط الراوتر بأمان",
+    ])
+    instructions = {
+        "تغيير اسم شبكة Wi-Fi": [
+            "اتصل بالراوتر من جهازك.",
+            "افتح عنوان الإدارة المكتوب على ملصق الراوتر أو في دليله.",
+            "سجّل الدخول بحساب الإدارة.",
+            "ابحث عن WLAN أو Wi-Fi ثم SSID، واكتب الاسم الجديد.",
+            "احفظ التغيير وأعد توصيل أجهزتك بالاسم الجديد.",
+        ],
+        "تغيير كلمة مرور Wi-Fi": [
+            "افتح صفحة إدارة الراوتر.",
+            "انتقل إلى WLAN أو Wi-Fi ثم إعدادات الأمان.",
+            "اكتب كلمة مرور جديدة قوية وطويلة.",
+            "اختر WPA2-AES أو WPA3 إذا كان مدعومًا.",
+            "احفظ التغيير وأعد توصيل أجهزتك.",
+        ],
+        "تفعيل تشفير آمن": [
+            "افتح إعدادات WLAN أو Wireless Security.",
+            "اختر WPA3-Personal إن كان متاحًا ومدعومًا من أجهزتك.",
+            "وإلا اختر WPA2-AES (وليس TKIP أو WEP).",
+            "احفظ الإعدادات واختبر اتصال أجهزتك.",
+        ],
+        "إنشاء شبكة ضيوف": [
+            "ابحث عن Guest Network أو شبكة الضيوف.",
+            "فعّلها واختر اسمًا وكلمة مرور مختلفين.",
+            "فعّل عزل الضيوف عن الشبكة الداخلية إن توفر.",
+            "حدد مدة أو حدود استخدام عند الحاجة.",
+        ],
+        "تحديث الراوتر": [
+            "تحقق من طراز الراوتر وإصدار العتاد بدقة.",
+            "استخدم التحديث الرسمي من الشركة أو التحديث التلقائي داخل صفحة الإدارة.",
+            "لا تفصل الكهرباء أثناء التحديث.",
+            "لا تثبّت ملفات تحديث لطراز مختلف.",
+        ],
+        "إعادة ضبط الراوتر بأمان": [
+            "لا تستخدم زر Reset إلا إذا كنت المالك أو مخولًا.",
+            "تأكد من توفر بيانات مزود الإنترنت وإعدادات APN إن لزم.",
+            "اعلم أن إعادة ضبط المصنع تمسح إعدادات الشبكة المخصصة.",
+            "فضّل إعادة التشغيل العادية أولًا إذا كان الهدف حل انقطاع مؤقت.",
+        ],
+    }
+    for i, step in enumerate(instructions[setup], 1):
+        st.markdown(f"{i}. {step}")
+    st.warning("لا تشارك كلمة مرور الإدارة أو بيانات الدخول مع أي شخص. لا يغيّر هذا الدليل إعدادات الراوتر تلقائيًا.")
 
 elif page == "🛡️ أمان الشبكة":
     st.subheader("🛡️ قائمة فحص أمان Wi-Fi")
