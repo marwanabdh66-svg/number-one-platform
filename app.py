@@ -172,45 +172,79 @@ elif page == "〰️ مختبر الإشارات":
 
 
 elif page == "🎨 القوالب":
-    st.subheader("🎨 مكتبة قوالب NUMBER ONE")
-    st.caption("400 سجلًا في 20 تصنيفًا. الصور معاينات مرجعية، وليست ملفات تصميم قابلة للتحرير.")
-    library = st.radio("المكتبة", ["كل القوالب", "قوالب الصور", "قوالب الفيديو"], horizontal=True, key="template_library")
-    query = st.text_input("ابحث عن قالب", placeholder="مثال: عطور، مطعم، إعلان...")
-    category = st.selectbox("التصنيف", get_categories(), key="template_category")
-    results = search_templates(query, category)
-    if library == "قوالب الصور":
-        results = [item for item in results if item["format"] != "فيديو"]
-    elif library == "قوالب الفيديو":
-        results = [item for item in results if item["format"] == "فيديو"]
-    st.write(f"عدد النتائج: {len(results)}")
-    page_size = 12
-    page_count = max(1, (len(results) + page_size - 1) // page_size)
-    page_number = st.number_input("صفحة النتائج", min_value=1, max_value=page_count, value=1, step=1)
-    for start in range((page_number - 1) * page_size, min(len(results), page_number * page_size), 2):
-        cols = st.columns(2)
-        for col, item in zip(cols, results[start:start + 2]):
-            with col:
-                st.image(item["preview_url"], use_container_width=True)
-                st.markdown(f"**{item['id']} · {item['title']}**")
-                st.caption(f"{item['category']} · {item['format']}")
-                st.caption(item["status"])
-                if st.button("استخدام القالب", key=f"use_{item['id']}", use_container_width=True):
-                    st.session_state["selected_template"] = item["id"]
-                    st.info("تم تحديد القالب مبدئيًا. ربطه بمحرر التصميم لم يُنفّذ بعد.")
-    selected_id = st.session_state.get("selected_template")
-    if selected_id:
-        selected = next((item for item in TEMPLATES if item["id"] == selected_id), None)
-        if selected:
-            st.divider()
-            st.markdown(f"**القالب المحدد: {selected['title']}**")
-            project_name = st.text_input("اسم المشروع", value=selected["title"], key="template_project_name")
-            if st.button("حفظ بيانات المشروع", type="primary"):
-                project = {"template_id": selected["id"], "template_title": selected["title"], "project_name": project_name.strip(), "category": selected["category"], "format": selected["format"]}
-                st.session_state.setdefault("template_projects", []).append(project)
-                st.success("حُفظت بيانات المشروع في جلسة التطبيق الحالية فقط.")
-            projects = st.session_state.get("template_projects", [])
-            if projects:
-                st.download_button("تنزيل مشاريعي JSON", json.dumps(projects, ensure_ascii=False, indent=2).encode("utf-8"), "number-one-template-projects.json", "application/json", use_container_width=True)
+    st.subheader("🎨 مكتبة NUMBER ONE")
+    st.caption("400 سجل قالب في 20 تصنيفًا. المعاينات الحالية صور مرجعية وليست ملفات تصميم قابلة للتحرير.")
+    library_view = st.radio(
+        "اختر المكتبة",
+        ["القوالب", "مكتبة الصور", "مكتبة الفيديوهات"],
+        horizontal=True,
+        key="template_library_view",
+    )
+
+    if library_view == "مكتبة الصور":
+        st.markdown("### 🖼️ مكتبة الصور المرجعية")
+        st.caption("صور مصنفة حسب المجال؛ اضغط رابط المصدر لمراجعة شروط الاستخدام قبل النشر التجاري.")
+        seen_urls = set()
+        image_items = []
+        for item in TEMPLATES:
+            if item["format"] != "فيديو" and item["preview_url"] not in seen_urls:
+                seen_urls.add(item["preview_url"])
+                image_items.append(item)
+        st.write(f"عدد معاينات الصور الفريدة: {len(image_items)}")
+        for start in range(0, len(image_items), 2):
+            cols = st.columns(2)
+            for col, item in zip(cols, image_items[start:start + 2]):
+                with col:
+                    st.image(item["preview_url"], use_container_width=True)
+                    st.markdown(f"**{item['category']}**")
+                    st.caption("المصدر: Unsplash · صورة مرجعية")
+                    st.markdown("[مراجعة مصدر الصور وترخيصه](https://unsplash.com/license)")
+        st.info("هذه مكتبة معاينات وليست مخزنًا لملفات صور أصلية مرفوعة إلى NUMBER ONE.")
+
+    elif library_view == "مكتبة الفيديوهات":
+        st.markdown("### 🎬 مكتبة الفيديوهات")
+        video_items = [item for item in TEMPLATES if item["format"] == "فيديو"]
+        st.write(f"سجلات قوالب الفيديو: {len(video_items)}")
+        st.warning("لا توجد حاليًا ملفات فيديو فعلية في المستودع؛ الصور الظاهرة لهذه السجلات مجرد معاينات ثابتة.")
+        st.caption("لن نعرض صورة ثابتة على أنها فيديو قابل للتشغيل. ستُضاف ملفات فيديو مرخصة بعد التحقق من المصدر والترخيص والحجم.")
+        for item in video_items[:12]:
+            st.image(item["preview_url"], use_container_width=True)
+            st.markdown(f"**{item['id']} · {item['title']}**")
+            st.caption("معاينة ثابتة — ملف الفيديو غير متوفر")
+
+    else:
+        query = st.text_input("ابحث عن قالب", placeholder="مثال: عطور، مطعم، إعلان...")
+        category = st.selectbox("التصنيف", get_categories(), key="template_category")
+        results = search_templates(query, category)
+        st.write(f"عدد النتائج: {len(results)}")
+        page_size = 12
+        page_count = max(1, (len(results) + page_size - 1) // page_size)
+        page_number = st.number_input("صفحة النتائج", min_value=1, max_value=page_count, value=1, step=1)
+        for start in range((page_number - 1) * page_size, min(len(results), page_number * page_size), 2):
+            cols = st.columns(2)
+            for col, item in zip(cols, results[start:start + 2]):
+                with col:
+                    st.image(item["preview_url"], use_container_width=True)
+                    st.markdown(f"**{item['id']} · {item['title']}**")
+                    st.caption(f"{item['category']} · {item['format']}")
+                    st.caption(item["status"])
+                    if st.button("استخدام القالب", key=f"use_{item['id']}", use_container_width=True):
+                        st.session_state["selected_template"] = item["id"]
+                        st.info("تم تحديد القالب مبدئيًا. ربطه بمحرر التصميم لم يُنفّذ بعد.")
+        selected_id = st.session_state.get("selected_template")
+        if selected_id:
+            selected = next((item for item in TEMPLATES if item["id"] == selected_id), None)
+            if selected:
+                st.divider()
+                st.markdown(f"**القالب المحدد: {selected['title']}**")
+                project_name = st.text_input("اسم المشروع", value=selected["title"], key="template_project_name")
+                if st.button("حفظ بيانات المشروع", type="primary"):
+                    project = {"template_id": selected["id"], "template_title": selected["title"], "project_name": project_name.strip(), "category": selected["category"], "format": selected["format"]}
+                    st.session_state.setdefault("template_projects", []).append(project)
+                    st.success("حُفظت بيانات المشروع في جلسة التطبيق الحالية فقط.")
+                projects = st.session_state.get("template_projects", [])
+                if projects:
+                    st.download_button("تنزيل مشاريعي JSON", json.dumps(projects, ensure_ascii=False, indent=2).encode("utf-8"), "number-one-template-projects.json", "application/json", use_container_width=True)
 
 
 
