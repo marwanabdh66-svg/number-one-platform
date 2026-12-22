@@ -453,6 +453,17 @@ TEMPLATES = [
     {"id": "NO-400", "title": "مشهد إعلاني — نسخة موسمية", "category": "قوالب فيديو", "format": "فيديو", "tags": ["قوالب فيديو","نسخة موسمية","فيديو"], "preview_url": UNSPLASH_BASE + "photo-1492619375914-88005aa9e8fb" + "?auto=format&fit=crop&w=900&q=75", "status": "معاينة مرجعية — يحتاج ملف تصميم"},
 ]
 
+
+# Provenance metadata is explicit so the UI never implies that a preview is an editable
+# template or that commercial reuse has been individually cleared.
+for _template in TEMPLATES:
+    _photo_id = _template["preview_url"].split("images.unsplash.com/", 1)[-1].split("?", 1)[0]
+    _template["asset_type"] = "preview_image"
+    _template["source_provider"] = "Unsplash"
+    _template["source_url"] = "https://unsplash.com/license"
+    _template["license_status"] = "needs_manual_review"
+    _template["license_note"] = "راجع شروط Unsplash وحقوق الأصل قبل الاستخدام التجاري."
+
 def search_templates(query="", category="الكل", limit=None):
     """ابحث في بيانات الفهرس دون تحميل الصور أو أي مكتبات إضافية."""
     q = (query or "").strip().casefold()
