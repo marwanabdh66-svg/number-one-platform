@@ -12,11 +12,15 @@ class TemplateCatalogTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
 
     def test_every_template_has_required_metadata(self):
-        required = {"id", "title", "category", "format", "tags", "preview_url", "status"}
+        required = {"id", "title", "category", "format", "tags", "preview_url", "status", "asset_type", "source_provider", "source_url", "license_status", "license_note"}
         for item in TEMPLATES:
             with self.subTest(template=item.get("id")):
                 self.assertTrue(required.issubset(item))
                 self.assertTrue(item["preview_url"].startswith("https://"))
+                self.assertEqual(item["asset_type"], "preview_image")
+                self.assertEqual(item["source_provider"], "Unsplash")
+                self.assertTrue(item["source_url"].startswith("https://"))
+                self.assertEqual(item["license_status"], "needs_manual_review")
                 self.assertTrue(item["title"].strip())
                 self.assertIn(item["category"], get_categories())
 
