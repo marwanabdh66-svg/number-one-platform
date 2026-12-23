@@ -1,6 +1,6 @@
 import unittest
 
-from template_catalog import TEMPLATES, get_categories, search_templates
+from template_catalog import TEMPLATES, get_categories, get_catalog_summary, search_templates
 
 
 class TemplateCatalogTests(unittest.TestCase):
@@ -23,6 +23,13 @@ class TemplateCatalogTests(unittest.TestCase):
                 self.assertEqual(item["license_status"], "needs_manual_review")
                 self.assertTrue(item["title"].strip())
                 self.assertIn(item["category"], get_categories())
+
+    def test_catalog_summary_reports_real_unique_preview_count(self):
+        summary = get_catalog_summary()
+        self.assertEqual(summary["total_templates"], len(TEMPLATES))
+        self.assertEqual(summary["category_count"], len(get_categories()))
+        self.assertEqual(summary["unique_preview_count"], len({item["preview_url"] for item in TEMPLATES}))
+        self.assertEqual(summary["image_template_count"] + summary["video_template_count"], len(TEMPLATES))
 
     def test_search_filters_by_category_and_keyword(self):
         results = search_templates("مبيعات المنتج", "منتجات")
