@@ -476,3 +476,15 @@ def search_templates(query="", category="الكل", limit=None):
 
 def get_categories():
     return ["الكل"] + [item["name"] for item in CATEGORIES]
+
+
+def get_catalog_summary():
+    """Return transparent catalog metrics without loading image bytes."""
+    categories = get_categories()
+    return {
+        "total_templates": len(TEMPLATES),
+        "category_count": len(categories),
+        "unique_preview_count": len({item["preview_url"] for item in TEMPLATES}),
+        "video_template_count": sum(1 for item in TEMPLATES if item["format"] == "فيديو"),
+        "image_template_count": sum(1 for item in TEMPLATES if item["format"] != "فيديو"),
+    }
