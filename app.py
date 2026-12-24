@@ -6,6 +6,7 @@ import math
 from io import BytesIO
 from wifi_core import parse_wifi_qr
 from template_catalog import TEMPLATES, get_categories, search_templates
+from template_preview import render_template_preview
 
 st.set_page_config(page_title="NUMBER ONE WiFi", page_icon="📶", layout="centered")
 
@@ -183,22 +184,21 @@ elif page == "🎨 القوالب":
 
     if library_view == "مكتبة الصور":
         st.markdown("### 🖼️ مكتبة الصور المرجعية")
-        st.caption("صور مصنفة حسب المجال؛ اضغط رابط المصدر لمراجعة شروط الاستخدام قبل النشر التجاري.")
+        st.caption("صور معاينة رسومية أصلية ينشئها التطبيق محليًا، مع اختلاف التصميم حسب معرّف القالب.")
         seen_urls = set()
         image_items = []
         for item in TEMPLATES:
-            if item["format"] != "فيديو" and item["preview_url"] not in seen_urls:
-                seen_urls.add(item["preview_url"])
+            if item["format"] != "فيديو" and item["id"] not in seen_urls:
+                seen_urls.add(item["id"])
                 image_items.append(item)
         st.write(f"عدد معاينات الصور الفريدة: {len(image_items)}")
         for start in range(0, len(image_items), 2):
             cols = st.columns(2)
             for col, item in zip(cols, image_items[start:start + 2]):
                 with col:
-                    st.image(item["preview_url"], use_container_width=True)
+                    st.markdown(render_template_preview(item), unsafe_allow_html=True)
                     st.markdown(f"**{item['category']}**")
-                    st.caption("المصدر: Unsplash · صورة مرجعية")
-                    st.markdown("[مراجعة مصدر الصور وترخيصه](https://unsplash.com/license)")
+                    st.caption("معاينة رسومية أصلية مولّدة محليًا داخل NUMBER ONE؛ لا تعتمد على صورة مخزنة من طرف ثالث.")
         st.info("هذه مكتبة معاينات وليست مخزنًا لملفات صور أصلية مرفوعة إلى NUMBER ONE.")
 
     elif library_view == "مكتبة الفيديوهات":
