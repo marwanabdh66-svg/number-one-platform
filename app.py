@@ -208,7 +208,7 @@ elif page == "🎨 القوالب":
         st.warning("لا توجد حاليًا ملفات فيديو فعلية في المستودع؛ الصور الظاهرة لهذه السجلات مجرد معاينات ثابتة.")
         st.caption("لن نعرض صورة ثابتة على أنها فيديو قابل للتشغيل. ستُضاف ملفات فيديو مرخصة بعد التحقق من المصدر والترخيص والحجم.")
         for item in video_items[:12]:
-            st.image(item["preview_url"], use_container_width=True)
+            st.markdown(render_template_preview(item), unsafe_allow_html=True)
             st.markdown(f"**{item['id']} · {item['title']}**")
             st.caption("معاينة ثابتة — ملف الفيديو غير متوفر")
 
@@ -224,7 +224,7 @@ elif page == "🎨 القوالب":
             cols = st.columns(2)
             for col, item in zip(cols, results[start:start + 2]):
                 with col:
-                    st.image(item["preview_url"], use_container_width=True)
+                    st.markdown(render_template_preview(item), unsafe_allow_html=True)
                     st.markdown(f"**{item['id']} · {item['title']}**")
                     st.caption(f"{item['category']} · {item['format']}")
                     st.caption(item["status"])
