@@ -1,6 +1,7 @@
 import unittest
 
 from template_catalog import TEMPLATES, get_categories, get_catalog_summary, search_templates
+from template_preview import render_template_preview
 
 
 class TemplateCatalogTests(unittest.TestCase):
@@ -30,6 +31,13 @@ class TemplateCatalogTests(unittest.TestCase):
         self.assertEqual(summary["category_count"], len(get_categories()))
         self.assertEqual(summary["unique_preview_count"], len({item["preview_url"] for item in TEMPLATES}))
         self.assertEqual(summary["image_template_count"] + summary["video_template_count"], len(TEMPLATES))
+
+
+    def test_local_previews_are_unique_and_do_not_require_remote_assets(self):
+        samples = [render_template_preview(item) for item in TEMPLATES[:30]]
+        self.assertEqual(len(samples), len(set(samples)))
+        self.assertTrue(all("data:image/svg+xml;base64," in sample for sample in samples))
+        self.assertTrue(all("images.unsplash.com" not in sample for sample in samples))
 
     def test_search_filters_by_category_and_keyword(self):
         results = search_templates("مبيعات المنتج", "منتجات")
