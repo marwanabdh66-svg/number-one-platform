@@ -5,7 +5,7 @@ import json
 import math
 from io import BytesIO
 from wifi_core import parse_wifi_qr
-from template_catalog import TEMPLATES, get_categories, search_templates
+from template_catalog import TEMPLATES, get_categories, get_catalog_summary, search_templates
 from template_preview import render_template_preview
 
 st.set_page_config(page_title="NUMBER ONE WiFi", page_icon="📶", layout="centered")
@@ -174,7 +174,13 @@ elif page == "〰️ مختبر الإشارات":
 
 elif page == "🎨 القوالب":
     st.subheader("🎨 مكتبة NUMBER ONE")
-    st.caption("400 سجل قالب في 20 تصنيفًا. المعاينات الحالية صور مرجعية وليست ملفات تصميم قابلة للتحرير.")
+    st.caption("400 قالب في 20 مجالًا. المعاينات رسومات SVG أصلية تُولّد محليًا، وليست ملفات تصميم قابلة للتحرير بعد.")
+    catalog_summary = get_catalog_summary()
+    metric_cols = st.columns(4)
+    metric_cols[0].metric("القوالب", catalog_summary["total_templates"])
+    metric_cols[1].metric("المجالات", catalog_summary["category_count"] - 1)
+    metric_cols[2].metric("قوالب الصور", catalog_summary["image_template_count"])
+    metric_cols[3].metric("قوالب الفيديو", catalog_summary["video_template_count"])
     library_view = st.radio(
         "اختر المكتبة",
         ["القوالب", "مكتبة الصور", "مكتبة الفيديوهات"],
