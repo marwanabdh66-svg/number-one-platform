@@ -198,7 +198,20 @@ elif page == "🎨 القوالب":
                 seen_urls.add(item["id"])
                 image_items.append(item)
         st.write(f"عدد معاينات الصور الفريدة: {len(image_items)}")
-        for start in range(0, len(image_items), 2):
+        image_page_size = 12
+        image_page_count = max(1, (len(image_items) + image_page_size - 1) // image_page_size)
+        image_page = st.number_input(
+            "صفحة معاينات الصور",
+            min_value=1,
+            max_value=image_page_count,
+            value=1,
+            step=1,
+            key="image_library_page",
+        )
+        image_start = (image_page - 1) * image_page_size
+        image_end = min(image_start + image_page_size, len(image_items))
+        st.caption(f"عرض المعاينات {image_start + 1}–{image_end} من {len(image_items)}")
+        for start in range(image_start, image_end, 2):
             cols = st.columns(2)
             for col, item in zip(cols, image_items[start:start + 2]):
                 with col:
