@@ -238,7 +238,18 @@ elif page == "🎨 القوالب":
         st.write(f"عدد النتائج: {len(results)}")
         page_size = 12
         page_count = max(1, (len(results) + page_size - 1) // page_size)
-        page_number = st.number_input("صفحة النتائج", min_value=1, max_value=page_count, value=1, step=1)
+        filter_signature = (query.strip(), category)
+        if st.session_state.get("template_filter_signature") != filter_signature:
+            st.session_state["template_filter_signature"] = filter_signature
+            st.session_state["template_results_page"] = 1
+        page_number = st.number_input(
+            "صفحة النتائج",
+            min_value=1,
+            max_value=page_count,
+            value=1,
+            step=1,
+            key="template_results_page",
+        )
         for start in range((page_number - 1) * page_size, min(len(results), page_number * page_size), 2):
             cols = st.columns(2)
             for col, item in zip(cols, results[start:start + 2]):
