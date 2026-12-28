@@ -7,6 +7,7 @@ from io import BytesIO
 from wifi_core import parse_wifi_qr
 from template_catalog import TEMPLATES, get_categories, get_catalog_summary, search_templates
 from template_preview import render_template_preview
+from template_editor import build_project, preview_html, render_editable_svg
 
 st.set_page_config(page_title="NUMBER ONE WiFi", page_icon="📶", layout="centered")
 
@@ -268,10 +269,25 @@ elif page == "🎨 القوالب":
                 st.divider()
                 st.markdown(f"**القالب المحدد: {selected['title']}**")
                 project_name = st.text_input("اسم المشروع", value=selected["title"], key="template_project_name")
-                if st.button("حفظ بيانات المشروع", type="primary"):
-                    project = {"template_id": selected["id"], "template_title": selected["title"], "project_name": project_name.strip(), "category": selected["category"], "format": selected["format"]}
-                    st.session_state.setdefault("template_projects", []).append(project)
-                    st.success("حُفظت بيانات المشروع في جلسة التطبيق الحالية فقط.")
+                headline = st.text_input("النص الرئيسي", value=selected["title"], key="template_editor_headline")
+                subtitle = st.text_input("النص الثانوي", value=f"{selected['category']} · صمّم إعلانك بطريقتك", key="template_editor_subtitle")
+                color_cols = st.columns(2)
+                background = color_cols[0].color_picker("لون الخلفية", "#14213d", key="template_editor_background")
+                accent = color_cols[1].color_picker("اللون المميز", "#fca311", key="template_editor_accent")
+                editable_svg = render_editable_svg(selected["id"], headline, subtitle, background, accent)
+                st.markdown("### معاينة التصميم القابل للتعديل")
+                st.markdown(preview_html(editable_svg), unsafe_allow_html=True)
+                current_project = build_project(selected, project_name, headline, subtitle, background, accent)
+                st.download_button(
+                    "تنزيل التصميم SVG",
+                    editable_svg.encode("utf-8"),
+                    f"{selected['id']}-design.svg",
+                    "image/svg+xml",
+                    use_container_width=True,
+                )
+                if st.button("حفظ المشروع الحالي", type="primary"):
+                    st.session_state.setdefault("template_projects", []).append(current_project)
+                    st.success("أُضيف المشروع إلى قائمة هذه الجلسة. استخدم تنزيل JSON للاحتفاظ بنسخة دائمة.")
                 projects = st.session_state.get("template_projects", [])
                 if projects:
                     st.download_button("تنزيل مشاريعي JSON", json.dumps(projects, ensure_ascii=False, indent=2).encode("utf-8"), "number-one-template-projects.json", "application/json", use_container_width=True)
