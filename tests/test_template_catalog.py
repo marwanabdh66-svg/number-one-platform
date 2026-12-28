@@ -2,6 +2,7 @@ import unittest
 
 from template_catalog import TEMPLATES, get_categories, get_catalog_summary, search_templates
 from template_preview import render_template_preview
+from template_editor import build_project, render_editable_svg
 
 
 class TemplateCatalogTests(unittest.TestCase):
@@ -47,6 +48,18 @@ class TemplateCatalogTests(unittest.TestCase):
 
     def test_search_returns_empty_for_unknown_keyword(self):
         self.assertEqual(search_templates("مصطلح غير موجود إطلاقًا"), [])
+
+
+    def test_editable_svg_project_is_portable_and_escapes_user_text(self):
+        template = {"id": "NO-001", "title": "قالب تجريبي", "category": "منتجات", "format": "منشور 4:5"}
+        svg = render_editable_svg("NO-001", "<script>alert(1)</script>", "نص ثانوي", "#112233", "#abcdef")
+        self.assertIn("&lt;script&gt;", svg)
+        self.assertNotIn("<script>", svg)
+        project = build_project(template, "مشروعي", "عنوان", "وصف", "#112233", "#abcdef")
+        self.assertEqual(project["schema_version"], 1)
+        self.assertEqual(project["template_id"], "NO-001")
+        self.assertIn("<svg", project["design"]["svg"])
+        self.assertEqual(project["design"]["background"], "#112233")
 
 
 if __name__ == "__main__":
