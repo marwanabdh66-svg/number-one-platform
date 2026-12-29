@@ -1,6 +1,7 @@
 """Lightweight editable SVG template projects for NUMBER ONE."""
 import base64
 import html
+import json
 import re
 
 
@@ -57,3 +58,28 @@ def build_project(template, project_name, headline, subtitle, background, accent
             "svg": svg,
         },
     }
+
+
+def load_project(payload, templates):
+    """Validate a downloaded project and rebuild its SVG from trusted fields."""
+    try:
+        data = json.loads(payload) if isinstance(payload, (str, bytes, bytearray)) else payload
+    except (TypeError, ValueError) as exc:
+        raise ValueError("ملف المشروع ليس JSON صالحًا.") from exc
+    if not isinstance(data, dict) or data.get("schema_version") != 1:
+        raise ValueError("إصدار ملف المشروع غير مدعوم.")
+    template_id = str(data.get("template_id", ""))
+    template = next((item for item in templates if item.get("id") == template_id), None)
+    if template is None:
+        raise ValueError("القالب المرتبط بالمشروع غير موجود في المكتبة.")
+    design = data.get("design")
+    if not isinstance(design, dict):
+        raise ValueError("بيانات التصميم غير مكتملة.")
+    return build_project(
+        template,
+        data.get("project_name", template.get("title", "مشروع مستورد")),
+        design.get("headline", template.get("title", "")),
+        design.get("subtitle", ""),
+        design.get("background", "#14213d"),
+        design.get("accent", "#fca311"),
+    )
