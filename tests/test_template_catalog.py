@@ -2,7 +2,7 @@ import unittest
 
 from template_catalog import TEMPLATES, get_categories, get_catalog_summary, search_templates
 from template_preview import render_template_preview
-from template_editor import build_project, render_editable_svg
+from template_editor import build_project, load_project, render_editable_svg
 
 
 class TemplateCatalogTests(unittest.TestCase):
@@ -61,6 +61,22 @@ class TemplateCatalogTests(unittest.TestCase):
         self.assertIn("<svg", project["design"]["svg"])
         self.assertEqual(project["design"]["background"], "#112233")
 
+    def test_imported_project_is_validated_and_svg_is_regenerated(self):
+        template = {"id": "NO-001", "title": "قالب تجريبي", "category": "منتجات", "format": "منشور 4:5"}
+        original = build_project(template, "مشروع", "عنوان", "وصف", "#112233", "#abcdef")
+        original["design"]["svg"] = '<svg><script>alert(1)</script></svg>'
+        restored = load_project(original, [template])
+        self.assertEqual(restored["template_id"], "NO-001")
+        self.assertNotIn("<script>", restored["design"]["svg"])
+        self.assertEqual(restored["design"]["background"], "#112233")
+
+    def test_import_rejects_unknown_template_and_schema(self):
+        with self.assertRaises(ValueError):
+            load_project({"schema_version": 99}, [])
+        with self.assertRaises(ValueError):
+            load_project({"schema_version": 1, "template_id": "MISSING", "design": {}}, [])
+
 
 if __name__ == "__main__":
     unittest.main()
+
