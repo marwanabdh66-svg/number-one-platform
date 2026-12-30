@@ -7,7 +7,7 @@ from io import BytesIO
 from wifi_core import parse_wifi_qr
 from template_catalog import TEMPLATES, get_categories, get_catalog_summary, search_templates
 from template_preview import render_template_preview
-from template_editor import build_project, preview_html, render_editable_svg
+from template_editor import build_project, load_project, preview_html, render_editable_svg
 
 st.set_page_config(page_title="NUMBER ONE WiFi", page_icon="📶", layout="centered")
 
@@ -262,18 +262,45 @@ elif page == "🎨 القوالب":
                     if st.button("استخدام القالب", key=f"use_{item['id']}", use_container_width=True):
                         st.session_state["selected_template"] = item["id"]
                         st.info("تم تحديد القالب مبدئيًا. ربطه بمحرر التصميم لم يُنفّذ بعد.")
+        st.markdown("### فتح مشروع محفوظ")
+        uploaded_project = st.file_uploader(
+            "اختر ملف مشروع NUMBER ONE بصيغة JSON",
+            type=["json"],
+            key="template_project_import",
+            help="يمكنك فتح ملف JSON سبق تنزيله من محرر NUMBER ONE.",
+        )
+        if uploaded_project is not None:
+            import_signature = hashlib.sha256(uploaded_project.getvalue()).hexdigest()
+            if st.session_state.get("loaded_template_project_signature") != import_signature:
+                try:
+                    imported_project = load_project(uploaded_project.getvalue(), TEMPLATES)
+                    st.session_state["selected_template"] = imported_project["template_id"]
+                    st.session_state["template_project_name"] = imported_project["project_name"]
+                    st.session_state["template_editor_headline"] = imported_project["design"]["headline"]
+                    st.session_state["template_editor_subtitle"] = imported_project["design"]["subtitle"]
+                    st.session_state["template_editor_background"] = imported_project["design"]["background"]
+                    st.session_state["template_editor_accent"] = imported_project["design"]["accent"]
+                    st.session_state["loaded_template_project_signature"] = import_signature
+                    st.success("تم فتح المشروع واستعادة عناصره القابلة للتعديل.")
+                except ValueError as exc:
+                    st.error(str(exc))
         selected_id = st.session_state.get("selected_template")
         if selected_id:
             selected = next((item for item in TEMPLATES if item["id"] == selected_id), None)
             if selected:
                 st.divider()
                 st.markdown(f"**القالب المحدد: {selected['title']}**")
-                project_name = st.text_input("اسم المشروع", value=selected["title"], key="template_project_name")
-                headline = st.text_input("النص الرئيسي", value=selected["title"], key="template_editor_headline")
-                subtitle = st.text_input("النص الثانوي", value=f"{selected['category']} · صمّم إعلانك بطريقتك", key="template_editor_subtitle")
+                st.session_state.setdefault("template_project_name", selected["title"])
+                project_name = st.text_input("اسم المشروع", key="template_project_name")
+                st.session_state.setdefault("template_editor_headline", selected["title"])
+                headline = st.text_input("النص الرئيسي", key="template_editor_headline")
+                st.session_state.setdefault("template_editor_subtitle", f"{selected['category']} · صمّم إعلانك بطريقتك")
+                subtitle = st.text_input("النص الثانوي", key="template_editor_subtitle")
                 color_cols = st.columns(2)
-                background = color_cols[0].color_picker("لون الخلفية", "#14213d", key="template_editor_background")
-                accent = color_cols[1].color_picker("اللون المميز", "#fca311", key="template_editor_accent")
+                st.session_state.setdefault("template_editor_background", "#14213d")
+                background = color_cols[0].color_picker("لون الخلفية", key="template_editor_background")
+                st.session_state.setdefault("template_editor_accent", "#fca311")
+                accent = color_cols[1].color_picker("اللون المميز", key="template_editor_accent")
                 editable_svg = render_editable_svg(selected["id"], headline, subtitle, background, accent)
                 st.markdown("### معاينة التصميم القابل للتعديل")
                 st.markdown(preview_html(editable_svg), unsafe_allow_html=True)
