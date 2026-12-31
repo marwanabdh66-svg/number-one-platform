@@ -261,7 +261,12 @@ elif page == "🎨 القوالب":
                     st.caption(item["status"])
                     if st.button("استخدام القالب", key=f"use_{item['id']}", use_container_width=True):
                         st.session_state["selected_template"] = item["id"]
-                        st.info("تم تحديد القالب مبدئيًا. ربطه بمحرر التصميم لم يُنفّذ بعد.")
+                        st.session_state["template_project_name"] = item["title"]
+                        st.session_state["template_editor_headline"] = item["title"]
+                        st.session_state["template_editor_subtitle"] = f"{item['category']} · صمّم إعلانك بطريقتك"
+                        st.session_state["template_editor_background"] = "#14213d"
+                        st.session_state["template_editor_accent"] = "#fca311"
+                        st.success("تم فتح القالب في محرر التصميم أدناه.")
         st.markdown("### فتح مشروع محفوظ")
         uploaded_project = st.file_uploader(
             "اختر ملف مشروع NUMBER ONE بصيغة JSON",
