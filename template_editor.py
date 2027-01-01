@@ -60,6 +60,30 @@ def build_project(template, project_name, headline, subtitle, background, accent
     }
 
 
+
+def upsert_project(projects, project):
+    """Replace a same-name project for the same template instead of duplicating it."""
+    if not isinstance(projects, list) or not isinstance(project, dict):
+        raise ValueError("بيانات قائمة المشاريع غير صالحة.")
+    project_key = (
+        str(project.get("template_id", "")),
+        str(project.get("project_name", "")).strip().casefold(),
+    )
+    if not all(project_key):
+        raise ValueError("اسم المشروع ومعرّف القالب مطلوبان.")
+    updated = []
+    for existing in projects:
+        if not isinstance(existing, dict):
+            continue
+        existing_key = (
+            str(existing.get("template_id", "")),
+            str(existing.get("project_name", "")).strip().casefold(),
+        )
+        if existing_key != project_key:
+            updated.append(existing)
+    updated.append(project)
+    return updated
+
 def load_project(payload, templates):
     """Validate a downloaded project and rebuild its SVG from trusted fields."""
     try:
