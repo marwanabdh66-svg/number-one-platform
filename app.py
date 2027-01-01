@@ -7,7 +7,7 @@ from io import BytesIO
 from wifi_core import parse_wifi_qr
 from template_catalog import TEMPLATES, get_categories, get_catalog_summary, search_templates
 from template_preview import render_template_preview
-from template_editor import build_project, load_project, preview_html, render_editable_svg
+from template_editor import build_project, load_project, preview_html, render_editable_svg, upsert_project
 
 st.set_page_config(page_title="NUMBER ONE WiFi", page_icon="📶", layout="centered")
 
@@ -318,7 +318,7 @@ elif page == "🎨 القوالب":
                     use_container_width=True,
                 )
                 if st.button("حفظ المشروع الحالي", type="primary"):
-                    st.session_state.setdefault("template_projects", []).append(current_project)
+                    st.session_state["template_projects"] = upsert_project(st.session_state.get("template_projects", []), current_project)
                     st.success("أُضيف المشروع إلى قائمة هذه الجلسة. استخدم تنزيل JSON للاحتفاظ بنسخة دائمة.")
                 projects = st.session_state.get("template_projects", [])
                 if projects:
