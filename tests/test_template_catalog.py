@@ -2,7 +2,7 @@ import unittest
 
 from template_catalog import TEMPLATES, get_categories, get_catalog_summary, search_templates
 from template_preview import render_template_preview
-from template_editor import build_project, load_project, render_editable_svg
+from template_editor import build_project, load_project, render_editable_svg, upsert_project
 
 
 class TemplateCatalogTests(unittest.TestCase):
@@ -75,6 +75,24 @@ class TemplateCatalogTests(unittest.TestCase):
             load_project({"schema_version": 99}, [])
         with self.assertRaises(ValueError):
             load_project({"schema_version": 1, "template_id": "MISSING", "design": {}}, [])
+
+    def test_saving_same_named_project_replaces_previous_version(self):
+        template = {"id": "NO-001", "title": "قالب", "category": "منتجات", "format": "منشور"}
+        first = build_project(template, "مشروعي", "قديم", "وصف", "#112233", "#abcdef")
+        second = build_project(template, "مشروعي", "جديد", "وصف", "#112233", "#abcdef")
+        projects = upsert_project([], first)
+        projects = upsert_project(projects, second)
+        self.assertEqual(len(projects), 1)
+        self.assertEqual(projects[0]["design"]["headline"], "جديد")
+
+    def test_saving_different_templates_keeps_both_projects(self):
+        first_template = {"id": "NO-001", "title": "أ", "category": "منتجات", "format": "منشور"}
+        second_template = {"id": "NO-002", "title": "ب", "category": "منتجات", "format": "منشور"}
+        first = build_project(first_template, "مشروع", "أ", "", "#112233", "#abcdef")
+        second = build_project(second_template, "مشروع", "ب", "", "#112233", "#abcdef")
+        projects = upsert_project(upsert_project([], first), second)
+        self.assertEqual(len(projects), 2)
+
 
 
 if __name__ == "__main__":
